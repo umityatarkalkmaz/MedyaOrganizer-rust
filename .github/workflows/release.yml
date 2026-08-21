@@ -38,7 +38,17 @@ jobs:
 
       # A release is only worth publishing if it clears the same gates as CI.
       - name: Test
-        run: cargo test
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A crate with no tests reports "0 passed" and exits 0, so a plain
+          # `cargo test` treats an untested tree as a passing one. Two releases
+          # were published from a placeholder binary before this check existed.
+          output=$(cargo test --no-fail-fast 2>&1 | tee /dev/stderr)
+          if ! grep -qE '[1-9][0-9]* passed' <<< "$output"; then
+            echo "::error::no tests ran -- refusing to treat an untested tree as passing"
+            exit 1
+          fi
 
       - name: Build
         run: cargo build --release
