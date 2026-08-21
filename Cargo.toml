@@ -1,0 +1,41 @@
+[package]
+name = "media-organizer"
+version = "0.1.0"
+edition = "2024"
+description = "Dosyaları türlerine göre düzenleyen, içerik bazlı yineleme tespiti yapan araç"
+license = "MIT"
+repository = "https://github.com/umityatarkalkmaz/MedyaOrganizer-rust"
+
+# The Python original treats the source tree as untrusted input, and the port
+# keeps that promise. Every filesystem guard here is reachable through safe std
+# APIs -- `OpenOptions::custom_flags` on both platforms, `File::metadata` for the
+# handle-based type check -- so the crate needs no `unsafe` at all. Forbidding it
+# outright means a future change cannot quietly reintroduce one.
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[dependencies]
+clap = { version = "4.6.6", features = ["derive"] }
+filetime = "0.2.29"
+sha2 = "0.11.0"
+thiserror = "2.0.20"
+walkdir = "2.5.0"
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+tempfile = "3.27.0"
+
+# Only for the O_NOFOLLOW constant. The call that uses it is
+# `OpenOptionsExt::custom_flags`, which is safe -- libc is not pulled in for FFI.
+[target."cfg(unix)".dependencies]
+libc = "0.2.189"
+
+# Same shape as the unix entry: supplies FILE_FLAG_OPEN_REPARSE_POINT, which is
+# passed to the safe `custom_flags`. No Win32 call is made directly.
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }
