@@ -10,15 +10,14 @@ Recursively scan a source directory and copy or move regular files into an outpu
 
 - `--source <PATH>`: Directory to scan. Default: current working directory.
 - `--output <PATH>`: Output directory. Default: `<source>/OrganizedMedia`.
-- `--mode {flat|folder}`: Organization mode. No default; if omitted and stdin is a TTY, prompt the user interactively. If omitted and stdin is not a TTY, exit with an error.
-- `--move`: Move files instead of copying. Requires explicit confirmation at an interactive prompt; if stdin is not a TTY, exit with an error. Default: off (copy instead).
+- `--mode {flat|folder}`: Organization mode. No default; if omitted, the tool prompts on stdout and reads the answer from stdin. The answer may come from a terminal or from a pipe -- `flat` piped in is as valid as `flat` typed in. If stdin reaches end-of-file before an answer arrives, exit with a non-zero status and a clear error.
+- `--move`: Move files instead of copying. Prompts for confirmation and reads the answer from stdin, which may be a terminal or a pipe. Only `y` (case-insensitive, surrounding whitespace ignored) confirms; any other answer aborts without processing. If stdin reaches end-of-file before an answer arrives, exit with a non-zero status and a clear error. Default: off (copy instead).
 - `--skip-unmatched`: Skip files whose extension does not match any known category. Default: off (place unmatched files in the `other` category).
 
 ### Preconditions
 
 - If `--output` equals `--source`, exit with a non-zero status and an error message.
-- If `--mode` is omitted and stdin is not a TTY, exit with a non-zero status and an error message.
-- If `--move` is passed and stdin is not a TTY, exit with a non-zero status and an error message.
+- If a prompt is required (`--mode` omitted, or `--move` passed) and stdin reaches end-of-file before an answer is read, exit with a non-zero status and an error message naming which answer was missing.
 
 ## Classification
 
@@ -111,7 +110,7 @@ The report is written in UTF-8. The two spaces before the opening parenthesis ar
 
 2. **Destination names are claimed exclusively.** When the tool attempts to place a file at a destination path, the operation fails if any entry (regular file, directory, symlink, or other node) already exists at that location. An entry planted at the destination path after the tool checks but before the tool writes cannot redirect the write outside the output directory; instead, the tool uses a numbered suffix and retries.
 
-3. **Only regular files are opened for reading.** Fifos, device nodes, sockets, and other non-regular file types in the source tree are not opened for reading. An attempt to process such a file is rejected with an error message.
+3. **Only regular files are opened for reading.** Fifos, device nodes, sockets, and other non-regular file types in the source tree are never opened for reading, so a fifo in the source can never block the run. They are filtered out during traversal and skipped silently -- no log line is emitted for them, unlike symlinks. Nothing corresponding to them appears in the output directory.
 
 4. **Special permission bits are not preserved.** The setuid bit, setgid bit, and sticky bit are never set on any file in the output directory. Only the nine lower permission bits (read, write, execute for owner, group, other) are copied from source to destination.
 
@@ -121,9 +120,9 @@ The report is written in UTF-8. The two spaces before the opening parenthesis ar
 
 2. **Duplicates under `--move`.** The Python version skips a duplicate but leaves it in the source tree (accumulating duplicates across runs). The Rust port deletes the source file, since its content already exists at the destination and has been preserved there. The duplicate is still recorded in the report.
 
-3. **EOF at an interactive prompt.** When the user closes stdin during mode selection or move confirmation, the Python version raises an uncaught `EOFError` and prints a traceback. The Rust port prints a clear error message and exits with a non-zero status.
+3. **End-of-file at a prompt.** When a prompt cannot be answered because stdin is exhausted -- `--mode` omitted with stdin closed, or `--move` set with stdin closed -- the Python version raises an uncaught `EOFError` and prints a traceback. The Rust port reports which answer was missing and exits with a non-zero status.
 
-4. **Non-TTY input on interactive prompts.** When `--mode` is omitted and stdin is not a TTY, or when `--move` is set and stdin is not a TTY, the Python version would raise `EOFError` at the prompt (a prompt that can never be answered). The Rust port detects these conditions proactively and exits with a non-zero status and a clear error message, without attempting to read from stdin.
+   Note what this deliberately does *not* do: it does not reject a piped answer. `echo y | media-organizer --move` and `echo flat | media-organizer` both work, exactly as they do in the Python version. The failure being corrected is an unanswerable prompt, not a non-interactive one.
 
 ## Error handling
 
@@ -145,8 +144,7 @@ If a directory cannot be opened or scanned (e.g., permission denied), the error 
 
 ### Fatal errors that stop processing
 - `--output` equal to `--source`: exit non-zero.
-- `--mode` omitted and stdin is not a TTY: exit non-zero.
-- `--move` set and stdin is not a TTY: exit non-zero.
+- A required prompt (`--mode` omitted, or `--move` passed) hits end-of-file before an answer is read: exit non-zero.
 - EOF encountered at an interactive prompt (mode selection or move confirmation): exit non-zero with a clear error.
 
 ### Output to logs

@@ -10,7 +10,7 @@
         "mode": "0644"
       },
       {
-        "path": "dup\tname.jpg",
+        "path": "dup\tname\u0001.jpg",
         "content": "SAMECONTENT",
         "mode": "0644"
       }
@@ -33,7 +33,7 @@
     ],
     "output_files": [
       {
-        "path": "dup\tname.jpg",
+        "path": "dup\tname\u0001.jpg",
         "sha256": "340a0299eff49883906fe8773274d1d2130dfc5e6c1097e1be26e1cb72bd066b",
         "mode": "0644"
       },
