@@ -44,8 +44,10 @@ jobs:
           # A crate with no tests reports "0 passed" and exits 0, so a plain
           # `cargo test` treats an untested tree as a passing one. Two releases
           # were published from a placeholder binary before this check existed.
-          output=$(cargo test --no-fail-fast 2>&1 | tee /dev/stderr)
-          if ! grep -qE '[1-9][0-9]* passed' <<< "$output"; then
+          # Not `tee /dev/stderr`: that path is unreliable under Windows' Git
+          # Bash, where it fails the step without ever showing the test output.
+          cargo test --no-fail-fast 2>&1 | tee test-output.txt
+          if ! grep -qE '[1-9][0-9]* passed' test-output.txt; then
             echo "::error::no tests ran -- refusing to treat an untested tree as passing"
             exit 1
           fi
