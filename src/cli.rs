@@ -11,6 +11,10 @@ use std::path::PathBuf;
 #[derive(Parser, Debug)]
 #[command(
     name = "media-organizer",
+    // Reported so a user running a downloaded binary can say which build they
+    // have. The Python original has no equivalent: it is run from a checkout,
+    // where the answer is `git rev-parse`.
+    version,
     about = "Organize files by type, with content-based duplicate detection."
 )]
 pub struct RawArgs {

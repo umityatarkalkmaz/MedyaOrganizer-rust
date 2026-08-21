@@ -14,6 +14,11 @@ Recursively scan a source directory and copy or move regular files into an outpu
 - `--move`: Move files instead of copying. Prompts for confirmation and reads the answer from stdin, which may be a terminal or a pipe. Only `y` (case-insensitive, surrounding whitespace ignored) confirms; any other answer aborts without processing. If stdin reaches end-of-file before an answer arrives, exit with a non-zero status and a clear error. Default: off (copy instead).
 - `--skip-unmatched`: Skip files whose extension does not match any known category. Default: off (place unmatched files in the `other` category).
 
+- `--version`: Print the version and exit 0. Has no counterpart in the Python
+  original, which is run from a source checkout; the port is distributed as a
+  binary, so the running build must be identifiable.
+- `--help`: Print usage and exit 0.
+
 ### Preconditions
 
 - If `--output` equals `--source`, exit with a non-zero status and an error message.
