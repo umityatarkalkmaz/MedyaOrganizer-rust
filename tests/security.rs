@@ -513,9 +513,15 @@ fn windows_dangling_symlink_at_destination_name_is_not_followed_and_gets_numbere
         claimed_meta.file_type().is_symlink(),
         "the pre-existing dangling symlink at a.jpg must not have been replaced"
     );
+    // `Workspace` canonicalizes its root, which on Windows yields a verbatim
+    // (`\\?\`) path, while `read_link` returns the target as stored. Compare
+    // with that prefix stripped from both sides rather than letting a purely
+    // cosmetic difference mask the assertion that follows it.
+    let strip_verbatim =
+        |p: &std::path::Path| p.to_string_lossy().trim_start_matches(r"\\?\").to_string();
     assert_eq!(
-        std::fs::read_link(&claimed).expect("read symlink target"),
-        dangling_target,
+        strip_verbatim(&std::fs::read_link(&claimed).expect("read symlink target")),
+        strip_verbatim(&dangling_target),
         "the symlink's target must be unchanged"
     );
 
