@@ -29,8 +29,7 @@ impl Workspace {
     /// The common shape: `<tmp>/source` and `<tmp>/output` as siblings.
     pub fn new() -> Self {
         let root = tempfile::tempdir().expect("create temp workspace root");
-        let root_path =
-            fs::canonicalize(root.path()).expect("canonicalize temp workspace root");
+        let root_path = fs::canonicalize(root.path()).expect("canonicalize temp workspace root");
         let source = root_path.join("source");
         let output = root_path.join("output");
         fs::create_dir_all(&source).expect("create source directory");
@@ -46,8 +45,7 @@ impl Workspace {
     /// `<tmp>/source/OrganizedMedia`.
     pub fn new_with_nested_output(output_name: &str) -> Self {
         let root = tempfile::tempdir().expect("create temp workspace root");
-        let root_path =
-            fs::canonicalize(root.path()).expect("canonicalize temp workspace root");
+        let root_path = fs::canonicalize(root.path()).expect("canonicalize temp workspace root");
         let source = root_path.join("source");
         fs::create_dir_all(&source).expect("create source directory");
         let output = source.join(output_name);
@@ -79,7 +77,12 @@ pub fn write_file(base: &Path, relative: &str, content: &str) -> PathBuf {
 /// must gate the *test* with `#[cfg(unix)]` rather than relying on this
 /// function to silently do nothing elsewhere.
 #[cfg(unix)]
-pub fn write_file_with_mode(base: &Path, relative: &str, content: &str, mode_octal: &str) -> PathBuf {
+pub fn write_file_with_mode(
+    base: &Path,
+    relative: &str,
+    content: &str,
+    mode_octal: &str,
+) -> PathBuf {
     let path = write_file(base, relative, content);
     set_mode(&path, parse_octal_mode(mode_octal));
     path
@@ -118,7 +121,11 @@ pub fn write_symlink(base: &Path, relative: &str, target: &str) -> PathBuf {
 /// turn that into a loud "this guarantee is unverified on this platform"
 /// test failure -- never a skip, never a silent pass.
 #[cfg(windows)]
-pub fn try_write_windows_file_symlink(base: &Path, relative: &str, target: &Path) -> std::io::Result<PathBuf> {
+pub fn try_write_windows_file_symlink(
+    base: &Path,
+    relative: &str,
+    target: &Path,
+) -> std::io::Result<PathBuf> {
     let full = base.join(relative);
     if let Some(parent) = full.parent() {
         fs::create_dir_all(parent).expect("create parent directories for fixture symlink");
@@ -131,7 +138,11 @@ pub fn try_write_windows_file_symlink(base: &Path, relative: &str, target: &Path
 /// pointing at `target`. Windows-only; see `try_write_windows_file_symlink`
 /// for why this returns a `Result` instead of panicking itself.
 #[cfg(windows)]
-pub fn try_write_windows_dir_symlink(base: &Path, relative: &str, target: &Path) -> std::io::Result<PathBuf> {
+pub fn try_write_windows_dir_symlink(
+    base: &Path,
+    relative: &str,
+    target: &Path,
+) -> std::io::Result<PathBuf> {
     let full = base.join(relative);
     if let Some(parent) = full.parent() {
         fs::create_dir_all(parent).expect("create parent directories for fixture symlink");

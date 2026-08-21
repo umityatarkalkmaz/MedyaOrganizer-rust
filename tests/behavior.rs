@@ -15,7 +15,7 @@
 
 mod common;
 
-use common::{base_cmd, lines_of, write_file, Workspace};
+use common::{Workspace, base_cmd, lines_of, write_file};
 
 #[test]
 fn output_equal_to_source_exits_with_a_non_zero_status() {
@@ -104,9 +104,16 @@ fn mode_omitted_with_stdin_eof_exits_non_zero_naming_the_missing_answer() {
     // available -- exactly fixture 19's "__CLOSED__" stdin.
     let output = base_cmd(&ws).output().expect("run binary");
 
-    assert_ne!(output.status.code(), Some(0), "expected a non-zero exit code");
+    assert_ne!(
+        output.status.code(),
+        Some(0),
+        "expected a non-zero exit code"
+    );
     let stderr_text = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.stderr.is_empty(), "expected an error message on stderr");
+    assert!(
+        !output.stderr.is_empty(),
+        "expected an error message on stderr"
+    );
     assert!(
         stderr_text.to_lowercase().contains("mode"),
         "docs/SPEC.md requires the error to name which answer was missing (the mode answer): {stderr_text:?}"
@@ -121,7 +128,11 @@ fn mode_omitted_with_stdin_eof_exits_non_zero_naming_the_missing_answer() {
     );
 
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source exists");
-    assert_eq!(source_entries, vec!["a.jpg"], "nothing must be processed when the prompt cannot be answered");
+    assert_eq!(
+        source_entries,
+        vec!["a.jpg"],
+        "nothing must be processed when the prompt cannot be answered"
+    );
 }
 
 #[test]
@@ -139,16 +150,27 @@ fn move_flag_with_stdin_eof_exits_non_zero_naming_the_missing_answer() {
         .output()
         .expect("run binary");
 
-    assert_ne!(output.status.code(), Some(0), "expected a non-zero exit code");
+    assert_ne!(
+        output.status.code(),
+        Some(0),
+        "expected a non-zero exit code"
+    );
     let stderr_text = String::from_utf8_lossy(&output.stderr);
-    assert!(!output.stderr.is_empty(), "expected an error message on stderr");
+    assert!(
+        !output.stderr.is_empty(),
+        "expected an error message on stderr"
+    );
     assert!(
         stderr_text.to_lowercase().contains("move"),
         "docs/SPEC.md requires the error to name which answer was missing (the move confirmation): {stderr_text:?}"
     );
 
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source exists");
-    assert_eq!(source_entries, vec!["a.jpg"], "nothing may be moved when the prompt cannot be answered");
+    assert_eq!(
+        source_entries,
+        vec!["a.jpg"],
+        "nothing may be moved when the prompt cannot be answered"
+    );
 }
 
 #[test]
@@ -163,10 +185,20 @@ fn mode_prompt_accepts_a_piped_answer_without_a_terminal() {
     let ws = Workspace::new();
     write_file(&ws.source, "a.jpg", "AAAA");
 
-    let output = base_cmd(&ws).write_stdin("flat\n").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .write_stdin("flat\n")
+        .output()
+        .expect("run binary");
 
-    assert_eq!(output.status.code(), Some(0), "a piped 'flat' answer must be accepted, not rejected");
-    assert!(!output.stdout.is_empty(), "expected the mode prompt to have been written to stdout");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "a piped 'flat' answer must be accepted, not rejected"
+    );
+    assert!(
+        !output.stdout.is_empty(),
+        "expected the mode prompt to have been written to stdout"
+    );
 
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
     assert_eq!(
@@ -193,11 +225,20 @@ fn move_confirmation_accepts_uppercase_y_with_surrounding_whitespace() {
         .output()
         .expect("run binary");
 
-    assert_eq!(output.status.code(), Some(0), "'  Y  ' must confirm the move (case-insensitive, whitespace ignored)");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "'  Y  ' must confirm the move (case-insensitive, whitespace ignored)"
+    );
     let source_entries = common::list_non_dir_entries(&ws.source)
         .expect("source directory itself must still exist, even though emptied of files");
-    assert_eq!(source_entries, Vec::<String>::new(), "the confirmed move must remove the source file");
-    let output_entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
+    assert_eq!(
+        source_entries,
+        Vec::<String>::new(),
+        "the confirmed move must remove the source file"
+    );
+    let output_entries =
+        common::list_non_dir_entries(&ws.output).expect("output directory must exist");
     assert_eq!(output_entries, vec!["a.jpg"]);
 }
 
@@ -222,8 +263,15 @@ fn move_confirmation_aborts_without_processing_on_a_non_y_answer() {
         .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(lines_of(&output.stderr), vec!["Aborted by user.".to_string()]);
+    assert_eq!(
+        lines_of(&output.stderr),
+        vec!["Aborted by user.".to_string()]
+    );
     common::assert_dir_was_never_created(&ws.output, "output directory after an aborted move");
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source exists");
-    assert_eq!(source_entries, vec!["a.jpg"], "an aborted move must leave the source file untouched");
+    assert_eq!(
+        source_entries,
+        vec!["a.jpg"],
+        "an aborted move must leave the source file untouched"
+    );
 }

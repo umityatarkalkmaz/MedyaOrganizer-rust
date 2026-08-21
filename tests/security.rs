@@ -8,7 +8,7 @@
 
 mod common;
 
-use common::{base_cmd, display, lines_of, under, write_file, Workspace};
+use common::{Workspace, base_cmd, display, lines_of, under, write_file};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 #[cfg(unix)]
@@ -18,7 +18,11 @@ fn sha256_hex(path: &Path) -> String {
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {path:?} for hashing: {e}"));
     let mut hasher = Sha256::new();
     hasher.update(&bytes);
-    hasher.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 const AAAA_SHA256: &str = "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201";
@@ -36,15 +40,24 @@ fn dangling_symlink_at_destination_name_is_not_followed_and_gets_numbered_suffix
     let ws = Workspace::new();
     common::mkdirs(&ws.root_path, "output");
     let dangling_target = ws.root_path.join("escape-target-dangling");
-    common::write_symlink(&ws.output, "a.jpg", dangling_target.to_str().expect("utf-8 path"));
+    common::write_symlink(
+        &ws.output,
+        "a.jpg",
+        dangling_target.to_str().expect("utf-8 path"),
+    );
     write_file(&ws.source, "a.jpg", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
 
     let claimed = ws.output.join("a.jpg");
-    let claimed_meta = std::fs::symlink_metadata(&claimed).expect("stat pre-existing symlink at a.jpg");
+    let claimed_meta =
+        std::fs::symlink_metadata(&claimed).expect("stat pre-existing symlink at a.jpg");
     assert!(
         claimed_meta.file_type().is_symlink(),
         "the pre-existing dangling symlink at a.jpg must not have been replaced"
@@ -81,7 +94,11 @@ fn symlink_at_destination_name_pointing_to_a_real_file_is_not_overwritten() {
     common::write_symlink(&ws.output, "a.jpg", sentinel.to_str().expect("utf-8 path"));
     write_file(&ws.source, "a.jpg", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -102,19 +119,33 @@ fn symlink_to_file_outside_source_root_is_skipped_not_followed() {
     // must be left alone.
     let ws = Workspace::new();
     let outside = write_file(&ws.root_path, "outside.jpg", "OUTSIDE-CONTENT");
-    common::write_symlink(&ws.source, "link.jpg", outside.to_str().expect("utf-8 path"));
+    common::write_symlink(
+        &ws.source,
+        "link.jpg",
+        outside.to_str().expect("utf-8 path"),
+    );
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         lines_of(&output.stderr),
         vec![
-            format!("Skipped symlink (not followed): {}", under(&ws.source, "link.jpg")),
+            format!(
+                "Skipped symlink (not followed): {}",
+                under(&ws.source, "link.jpg")
+            ),
             format!("0 file(s) copied to '{}'.", display(&ws.output)),
         ]
     );
-    common::assert_dir_was_never_created(&ws.output, "output directory when only a symlink was scanned");
+    common::assert_dir_was_never_created(
+        &ws.output,
+        "output directory when only a symlink was scanned",
+    );
     assert_eq!(
         common::read_file_string(&outside),
         "OUTSIDE-CONTENT",
@@ -132,19 +163,33 @@ fn symlink_to_directory_outside_source_root_is_skipped_not_traversed() {
     let ws = Workspace::new();
     let outside_dir = common::mkdirs(&ws.root_path, "outside_dir");
     let secret = write_file(&outside_dir, "secret.jpg", "SECRET-CONTENT");
-    common::write_symlink(&ws.source, "link_dir", outside_dir.to_str().expect("utf-8 path"));
+    common::write_symlink(
+        &ws.source,
+        "link_dir",
+        outside_dir.to_str().expect("utf-8 path"),
+    );
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         lines_of(&output.stderr),
         vec![
-            format!("Skipped symlink (not followed): {}", under(&ws.source, "link_dir")),
+            format!(
+                "Skipped symlink (not followed): {}",
+                under(&ws.source, "link_dir")
+            ),
             format!("0 file(s) copied to '{}'.", display(&ws.output)),
         ]
     );
-    common::assert_dir_was_never_created(&ws.output, "output directory when only a symlinked directory was scanned");
+    common::assert_dir_was_never_created(
+        &ws.output,
+        "output directory when only a symlinked directory was scanned",
+    );
     assert_eq!(
         common::read_file_string(&secret),
         "SECRET-CONTENT",
@@ -164,7 +209,11 @@ fn preexisting_regular_file_at_destination_name_is_never_overwritten() {
     let preexisting = write_file(&ws.output, "a.jpg", "PRESENT");
     write_file(&ws.source, "a.jpg", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -185,14 +234,24 @@ fn preexisting_directory_at_destination_name_forces_numbered_suffix() {
     let inner = write_file(&occupying_dir, "inner.txt", "INNER");
     write_file(&ws.source, "a.jpg", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert!(
-        std::fs::metadata(&occupying_dir).expect("stat a.jpg").is_dir(),
+        std::fs::metadata(&occupying_dir)
+            .expect("stat a.jpg")
+            .is_dir(),
         "the pre-existing directory occupying the destination name must remain a directory"
     );
-    assert_eq!(common::read_file_string(&inner), "INNER", "contents of the occupying directory must be untouched");
+    assert_eq!(
+        common::read_file_string(&inner),
+        "INNER",
+        "contents of the occupying directory must be untouched"
+    );
     assert_eq!(sha256_hex(&ws.output.join("a_1.jpg")), AAAA_SHA256);
 }
 
@@ -236,7 +295,11 @@ fn fifo_in_source_is_never_opened_for_reading_and_never_copied() {
         "no log line may mention the fifo at all, unlike a symlink"
     );
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
-    assert_eq!(entries, vec!["a.jpg"], "the fifo must never appear in the output");
+    assert_eq!(
+        entries,
+        vec!["a.jpg"],
+        "the fifo must never appear in the output"
+    );
 }
 
 // --- Guarantee 4: special permission bits are never preserved -----------
@@ -252,12 +315,20 @@ fn setuid_setgid_and_sticky_bits_are_all_cleared_at_destination() {
     let ws = Workspace::new();
     common::write_file_with_mode(&ws.source, "prog.exe", "AAAA", "7755");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     let path = ws.output.join("prog.exe");
     assert_eq!(sha256_hex(&path), AAAA_SHA256);
-    common::assert_unix_mode(&path, "0755", "prog.exe (setuid+setgid+sticky must all be stripped)");
+    common::assert_unix_mode(
+        &path,
+        "0755",
+        "prog.exe (setuid+setgid+sticky must all be stripped)",
+    );
 }
 
 // --- Traversal case: control characters in a filename --------------------
@@ -276,7 +347,11 @@ fn control_character_del_0x7f_in_filename_is_escaped_as_x7f_in_report() {
     let dup_name = "dup\u{7f}name.jpg";
     write_file(&ws.source, dup_name, "SAMECONTENT");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     // "dup\x7fname.jpg" < "orig.jpg" lexicographically ('d' < 'o'), so per
@@ -345,17 +420,27 @@ fn windows_symlink_to_file_outside_source_root_is_skipped_not_followed() {
     let outside = write_file(&ws.root_path, "outside.jpg", "OUTSIDE-CONTENT");
     require_windows_file_symlink(&ws.source, "link.jpg", &outside);
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         lines_of(&output.stderr),
         vec![
-            format!("Skipped symlink (not followed): {}", under(&ws.source, "link.jpg")),
+            format!(
+                "Skipped symlink (not followed): {}",
+                under(&ws.source, "link.jpg")
+            ),
             format!("0 file(s) copied to '{}'.", display(&ws.output)),
         ]
     );
-    common::assert_dir_was_never_created(&ws.output, "output directory when only a symlink was scanned");
+    common::assert_dir_was_never_created(
+        &ws.output,
+        "output directory when only a symlink was scanned",
+    );
     assert_eq!(
         common::read_file_string(&outside),
         "OUTSIDE-CONTENT",
@@ -372,17 +457,27 @@ fn windows_symlink_to_directory_outside_source_root_is_skipped_not_traversed() {
     let secret = write_file(&outside_dir, "secret.jpg", "SECRET-CONTENT");
     require_windows_dir_symlink(&ws.source, "link_dir", &outside_dir);
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         lines_of(&output.stderr),
         vec![
-            format!("Skipped symlink (not followed): {}", under(&ws.source, "link_dir")),
+            format!(
+                "Skipped symlink (not followed): {}",
+                under(&ws.source, "link_dir")
+            ),
             format!("0 file(s) copied to '{}'.", display(&ws.output)),
         ]
     );
-    common::assert_dir_was_never_created(&ws.output, "output directory when only a symlinked directory was scanned");
+    common::assert_dir_was_never_created(
+        &ws.output,
+        "output directory when only a symlinked directory was scanned",
+    );
     assert_eq!(
         common::read_file_string(&secret),
         "SECRET-CONTENT",
@@ -403,12 +498,17 @@ fn windows_dangling_symlink_at_destination_name_is_not_followed_and_gets_numbere
     require_windows_file_symlink(&ws.output, "a.jpg", &dangling_target);
     write_file(&ws.source, "a.jpg", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
 
     let claimed = ws.output.join("a.jpg");
-    let claimed_meta = std::fs::symlink_metadata(&claimed).expect("stat pre-existing symlink at a.jpg");
+    let claimed_meta =
+        std::fs::symlink_metadata(&claimed).expect("stat pre-existing symlink at a.jpg");
     assert!(
         claimed_meta.file_type().is_symlink(),
         "the pre-existing dangling symlink at a.jpg must not have been replaced"
@@ -443,7 +543,11 @@ fn windows_symlink_at_destination_name_pointing_to_a_real_file_is_not_overwritte
     require_windows_file_symlink(&ws.output, "a.jpg", &sentinel);
     write_file(&ws.source, "a.jpg", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(

@@ -24,8 +24,8 @@
 mod common;
 
 use common::{
-    assert_dir_was_never_created, base_cmd, display, lines_of, report_body_lines, under,
-    write_file, Workspace,
+    Workspace, assert_dir_was_never_created, base_cmd, display, lines_of, report_body_lines, under,
+    write_file,
 };
 #[cfg(unix)]
 use common::{escape_control_chars, write_file_with_mode};
@@ -38,7 +38,11 @@ fn sha256_hex(path: &Path) -> String {
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {path:?} for hashing: {e}"));
     let mut hasher = Sha256::new();
     hasher.update(&bytes);
-    hasher.finalize().iter().map(|b| format!("{b:02x}")).collect()
+    hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[cfg(unix)]
@@ -55,10 +59,17 @@ fn flat_mode_places_mixed_extensions_directly_in_output() {
     write_file(&ws.source, "c.pdf", "CCCC");
     write_file(&ws.source, "d.mp3", "DDDD");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0), "expected success exit code");
-    assert!(lines_of(&output.stdout).is_empty(), "expected no stdout output");
+    assert!(
+        lines_of(&output.stdout).is_empty(),
+        "expected no stdout output"
+    );
     assert_eq!(
         lines_of(&output.stderr),
         vec![format!("4 file(s) copied to '{}'.", display(&ws.output))]
@@ -68,10 +79,22 @@ fn flat_mode_places_mixed_extensions_directly_in_output() {
     assert_eq!(entries, vec!["a.jpg", "b.mp4", "c.pdf", "d.mp3"]);
 
     let expected = [
-        ("a.jpg", "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201"),
-        ("b.mp4", "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd"),
-        ("c.pdf", "90b4853e06e722c63b4270463cf558684d7a1e77605d3ad36489d6146e42ab87"),
-        ("d.mp3", "3989c4e0b53b03fa44fba6af89eeaa5f4347e8496e934ce81364e132cfca25ed"),
+        (
+            "a.jpg",
+            "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        ),
+        (
+            "b.mp4",
+            "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd",
+        ),
+        (
+            "c.pdf",
+            "90b4853e06e722c63b4270463cf558684d7a1e77605d3ad36489d6146e42ab87",
+        ),
+        (
+            "d.mp3",
+            "3989c4e0b53b03fa44fba6af89eeaa5f4347e8496e934ce81364e132cfca25ed",
+        ),
     ];
     for (name, hash) in expected {
         let path = ws.output.join(name);
@@ -81,7 +104,11 @@ fn flat_mode_places_mixed_extensions_directly_in_output() {
     }
 
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source directory exists");
-    assert_eq!(source_entries, vec!["a.jpg", "b.mp4", "c.pdf", "d.mp3"], "copy mode must leave source files in place");
+    assert_eq!(
+        source_entries,
+        vec!["a.jpg", "b.mp4", "c.pdf", "d.mp3"],
+        "copy mode must leave source files in place"
+    );
 }
 
 #[test]
@@ -93,7 +120,11 @@ fn folder_mode_places_files_under_category_subdirectories() {
     write_file(&ws.source, "c.pdf", "CCCC");
     write_file(&ws.source, "d.mp3", "DDDD");
 
-    let output = base_cmd(&ws).arg("--mode").arg("folder").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("folder")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -104,14 +135,31 @@ fn folder_mode_places_files_under_category_subdirectories() {
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
     assert_eq!(
         entries,
-        vec!["audio/d.mp3", "document/c.pdf", "photo/a.jpg", "video/b.mp4"]
+        vec![
+            "audio/d.mp3",
+            "document/c.pdf",
+            "photo/a.jpg",
+            "video/b.mp4"
+        ]
     );
 
     let expected = [
-        ("photo/a.jpg", "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201"),
-        ("video/b.mp4", "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd"),
-        ("document/c.pdf", "90b4853e06e722c63b4270463cf558684d7a1e77605d3ad36489d6146e42ab87"),
-        ("audio/d.mp3", "3989c4e0b53b03fa44fba6af89eeaa5f4347e8496e934ce81364e132cfca25ed"),
+        (
+            "photo/a.jpg",
+            "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        ),
+        (
+            "video/b.mp4",
+            "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd",
+        ),
+        (
+            "document/c.pdf",
+            "90b4853e06e722c63b4270463cf558684d7a1e77605d3ad36489d6146e42ab87",
+        ),
+        (
+            "audio/d.mp3",
+            "3989c4e0b53b03fa44fba6af89eeaa5f4347e8496e934ce81364e132cfca25ed",
+        ),
     ];
     for (rel, hash) in expected {
         let path = ws.output.join(rel);
@@ -126,7 +174,11 @@ fn unmatched_extension_lands_in_other_category_in_folder_mode() {
     write_file(&ws.source, "a.jpg", "AAAA");
     write_file(&ws.source, "weird.xyz", "ZZZZ");
 
-    let output = base_cmd(&ws).arg("--mode").arg("folder").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("folder")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -163,10 +215,18 @@ fn skip_unmatched_flag_drops_unrecognized_extension_file_entirely() {
     );
 
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
-    assert_eq!(entries, vec!["a.jpg"], "the unmatched file must not appear anywhere in the output");
+    assert_eq!(
+        entries,
+        vec!["a.jpg"],
+        "the unmatched file must not appear anywhere in the output"
+    );
 
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source exists");
-    assert_eq!(source_entries, vec!["a.jpg", "weird.xyz"], "skipped file stays untouched in source");
+    assert_eq!(
+        source_entries,
+        vec!["a.jpg", "weird.xyz"],
+        "skipped file stays untouched in source"
+    );
 }
 
 #[test]
@@ -182,7 +242,11 @@ fn name_collision_in_flat_mode_gets_numbered_suffix_in_sorted_order() {
     write_file(&ws.source, "dir1/same.jpg", "AAAA");
     write_file(&ws.source, "dir2/same.jpg", "BBBB");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -220,7 +284,11 @@ fn exact_content_duplicate_is_reported_and_not_copied() {
     write_file(&ws.source, "first.jpg", "SAMECONTENT");
     write_file(&ws.source, "second.png", "SAMECONTENT");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -228,7 +296,10 @@ fn exact_content_duplicate_is_reported_and_not_copied() {
         vec![
             format!("Duplicate skipped: {}", under(&ws.source, "second.png")),
             format!("1 file(s) copied to '{}'.", display(&ws.output)),
-            format!("1 duplicate(s) skipped - see {}/duplicates_report.txt", display(&ws.output)),
+            format!(
+                "1 duplicate(s) skipped - see {}/duplicates_report.txt",
+                display(&ws.output)
+            ),
         ]
     );
 
@@ -250,7 +321,11 @@ fn exact_content_duplicate_is_reported_and_not_copied() {
     );
 
     #[cfg(unix)]
-    assert_mode(&ws.output.join("duplicates_report.txt"), "0600", "duplicates_report.txt");
+    assert_mode(
+        &ws.output.join("duplicates_report.txt"),
+        "0600",
+        "duplicates_report.txt",
+    );
 
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source exists");
     assert_eq!(
@@ -267,7 +342,11 @@ fn same_size_different_content_is_not_treated_as_duplicate() {
     write_file(&ws.source, "x.jpg", "AAAA");
     write_file(&ws.source, "y.jpg", "BBBB");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -276,7 +355,11 @@ fn same_size_different_content_is_not_treated_as_duplicate() {
     );
 
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
-    assert_eq!(entries, vec!["x.jpg", "y.jpg"], "no duplicates_report.txt must be created");
+    assert_eq!(
+        entries,
+        vec!["x.jpg", "y.jpg"],
+        "no duplicates_report.txt must be created"
+    );
 }
 
 #[test]
@@ -285,11 +368,19 @@ fn uppercase_extension_classified_into_same_category_case_preserved_on_disk() {
     let ws = Workspace::new();
     write_file(&ws.source, "photo.JPG", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("folder").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("folder")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
-    assert_eq!(entries, vec!["photo/photo.JPG"], "uppercase extension classifies as photo, filename case preserved");
+    assert_eq!(
+        entries,
+        vec!["photo/photo.JPG"],
+        "uppercase extension classifies as photo, filename case preserved"
+    );
 }
 
 #[test]
@@ -298,7 +389,11 @@ fn file_with_no_extension_lands_in_other_category() {
     let ws = Workspace::new();
     write_file(&ws.source, "README", "AAAA");
 
-    let output = base_cmd(&ws).arg("--mode").arg("folder").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("folder")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
@@ -322,14 +417,24 @@ fn symlink_to_file_and_symlink_to_dir_are_both_skipped_with_a_warning_each() {
     common::write_symlink(&ws.source, "link_to_file.jpg", "realfile.jpg");
     common::write_symlink(&ws.source, "link_to_dir", "realdir");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
         lines_of(&output.stderr),
         vec![
-            format!("Skipped symlink (not followed): {}", under(&ws.source, "link_to_dir")),
-            format!("Skipped symlink (not followed): {}", under(&ws.source, "link_to_file.jpg")),
+            format!(
+                "Skipped symlink (not followed): {}",
+                under(&ws.source, "link_to_dir")
+            ),
+            format!(
+                "Skipped symlink (not followed): {}",
+                under(&ws.source, "link_to_file.jpg")
+            ),
             format!("2 file(s) copied to '{}'.", display(&ws.output)),
         ]
     );
@@ -340,7 +445,12 @@ fn symlink_to_file_and_symlink_to_dir_are_both_skipped_with_a_warning_each() {
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source exists");
     assert_eq!(
         source_entries,
-        vec!["link_to_dir", "link_to_file.jpg", "realdir/inner.jpg", "realfile.jpg"],
+        vec![
+            "link_to_dir",
+            "link_to_file.jpg",
+            "realdir/inner.jpg",
+            "realfile.jpg"
+        ],
         "symlinks and real files are all untouched in the source afterwards"
     );
 }
@@ -366,7 +476,11 @@ fn control_characters_in_filename_are_escaped_in_the_duplicate_report() {
     let dup_name = "dup\tname\x01.jpg";
     write_file(&ws.source, dup_name, "SAMECONTENT");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     // "dup\tname\x01.jpg" < "orig.jpg" lexicographically ('d' < 'o'), so per
@@ -378,12 +492,17 @@ fn control_characters_in_filename_are_escaped_in_the_duplicate_report() {
         vec![
             format!("Duplicate skipped: {}", under(&ws.source, "orig.jpg")),
             format!("1 file(s) copied to '{}'.", display(&ws.output)),
-            format!("1 duplicate(s) skipped - see {}/duplicates_report.txt", display(&ws.output)),
+            format!(
+                "1 duplicate(s) skipped - see {}/duplicates_report.txt",
+                display(&ws.output)
+            ),
         ]
     );
 
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
-    assert_eq!(entries, vec!["duplicates_report.txt", dup_name]);
+    // Byte order: the tab at index 3 sorts before the 'l' of "duplicates",
+    // so the escaped-name file precedes the report in the sorted listing.
+    assert_eq!(entries, vec![dup_name, "duplicates_report.txt"]);
     assert_eq!(
         sha256_hex(&ws.output.join(dup_name)),
         "340a0299eff49883906fe8773274d1d2130dfc5e6c1097e1be26e1cb72bd066b"
@@ -401,7 +520,11 @@ fn control_characters_in_filename_are_escaped_in_the_duplicate_report() {
         )]
     );
 
-    assert_mode(&ws.output.join("duplicates_report.txt"), "0600", "duplicates_report.txt");
+    assert_mode(
+        &ws.output.join("duplicates_report.txt"),
+        "0600",
+        "duplicates_report.txt",
+    );
 }
 
 #[cfg(unix)]
@@ -414,11 +537,18 @@ fn setuid_bit_is_stripped_leaving_only_the_low_nine_bits() {
     let ws = Workspace::new();
     write_file_with_mode(&ws.source, "prog.exe", "AAAA", "4755");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     let path = ws.output.join("prog.exe");
-    assert_eq!(sha256_hex(&path), "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201");
+    assert_eq!(
+        sha256_hex(&path),
+        "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201"
+    );
     assert_mode(&path, "0755", "prog.exe (setuid must be stripped)");
 }
 
@@ -434,7 +564,11 @@ fn fifo_in_source_is_skipped_without_being_copied_or_logged() {
     write_file(&ws.source, "a.jpg", "AAAA");
     common::write_fifo(&ws.source, "pipe.dat");
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -444,7 +578,11 @@ fn fifo_in_source_is_skipped_without_being_copied_or_logged() {
     );
 
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
-    assert_eq!(entries, vec!["a.jpg"], "the FIFO itself must never appear in the output");
+    assert_eq!(
+        entries,
+        vec!["a.jpg"],
+        "the FIFO itself must never appear in the output"
+    );
 }
 
 #[test]
@@ -518,12 +656,16 @@ fn move_with_duplicate_still_reports_and_places_the_non_duplicate() {
         vec![
             format!("Duplicate skipped: {}", under(&ws.source, "orig.jpg")),
             format!("1 file(s) moved to '{}'.", display(&ws.output)),
-            format!("1 duplicate(s) skipped - see {}/duplicates_report.txt", display(&ws.output)),
+            format!(
+                "1 duplicate(s) skipped - see {}/duplicates_report.txt",
+                display(&ws.output)
+            ),
         ]
     );
 
     let entries = common::list_non_dir_entries(&ws.output).expect("output directory must exist");
-    assert_eq!(entries, vec!["duplicates_report.txt", "dupe.jpg"]);
+    // Byte order: "dupe" sorts before "dupl", so the report comes second.
+    assert_eq!(entries, vec!["dupe.jpg", "duplicates_report.txt"]);
     assert_eq!(
         sha256_hex(&ws.output.join("dupe.jpg")),
         "340a0299eff49883906fe8773274d1d2130dfc5e6c1097e1be26e1cb72bd066b"
@@ -540,7 +682,11 @@ fn move_with_duplicate_still_reports_and_places_the_non_duplicate() {
     );
 
     #[cfg(unix)]
-    assert_mode(&ws.output.join("duplicates_report.txt"), "0600", "duplicates_report.txt");
+    assert_mode(
+        &ws.output.join("duplicates_report.txt"),
+        "0600",
+        "duplicates_report.txt",
+    );
 }
 
 #[test]
@@ -575,9 +721,16 @@ fn output_equals_source_is_rejected_and_leaves_everything_untouched() {
         )]
     );
 
-    assert_dir_was_never_created(&ws.source.join("OrganizedMedia"), "output directory nested under source");
+    assert_dir_was_never_created(
+        &ws.source.join("OrganizedMedia"),
+        "output directory nested under source",
+    );
     let source_entries = common::list_non_dir_entries(&ws.source).expect("source exists");
-    assert_eq!(source_entries, vec!["a.jpg"], "the source file must be untouched");
+    assert_eq!(
+        source_entries,
+        vec!["a.jpg"],
+        "the source file must be untouched"
+    );
 }
 
 #[test]
@@ -587,7 +740,11 @@ fn empty_source_directory_produces_zero_summary_and_never_creates_output_dir() {
     // not accidentally make this pass (defect #3 fix in tests/common).
     let ws = Workspace::new();
 
-    let output = base_cmd(&ws).arg("--mode").arg("flat").output().expect("run binary");
+    let output = base_cmd(&ws)
+        .arg("--mode")
+        .arg("flat")
+        .output()
+        .expect("run binary");
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -607,7 +764,11 @@ fn rerun_over_source_containing_output_prunes_the_output_subtree_from_the_scan()
     write_file(&ws.source, "b.mp4", "BBBB");
 
     let run = |ws: &Workspace| {
-        base_cmd(ws).arg("--mode").arg("flat").output().expect("run binary")
+        base_cmd(ws)
+            .arg("--mode")
+            .arg("flat")
+            .output()
+            .expect("run binary")
     };
 
     let first = run(&ws);
@@ -616,7 +777,8 @@ fn rerun_over_source_containing_output_prunes_the_output_subtree_from_the_scan()
         lines_of(&first.stderr),
         vec![format!("2 file(s) copied to '{}'.", display(&ws.output))]
     );
-    let first_entries = common::list_non_dir_entries(&ws.output).expect("output exists after first run");
+    let first_entries =
+        common::list_non_dir_entries(&ws.output).expect("output exists after first run");
     assert_eq!(first_entries, vec!["a.jpg", "b.mp4"]);
 
     let second = run(&ws);
@@ -627,7 +789,8 @@ fn rerun_over_source_containing_output_prunes_the_output_subtree_from_the_scan()
         "the second run must only re-process the two top-level source files, not the copies inside OrganizedMedia"
     );
 
-    let second_entries = common::list_non_dir_entries(&ws.output).expect("output exists after second run");
+    let second_entries =
+        common::list_non_dir_entries(&ws.output).expect("output exists after second run");
     assert_eq!(second_entries, vec!["a.jpg", "a_1.jpg", "b.mp4", "b_1.mp4"]);
     assert_eq!(
         sha256_hex(&ws.output.join("a_1.jpg")),
