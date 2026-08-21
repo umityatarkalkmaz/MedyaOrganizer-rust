@@ -1,0 +1,47 @@
+{
+  "name": "skip_unmatched_flag_drops_file",
+  "description": "--skip-unmatched causes a file with an unrecognized extension to be skipped entirely (not copied anywhere, no error).",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "a.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      },
+      {
+        "path": "weird.xyz",
+        "content": "ZZZZ",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat",
+    "--skip-unmatched"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "1 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "a.jpg",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "a.jpg",
+      "weird.xyz"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}

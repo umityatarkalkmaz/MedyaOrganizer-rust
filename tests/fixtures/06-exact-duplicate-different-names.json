@@ -1,0 +1,58 @@
+{
+  "name": "exact_duplicate_different_names",
+  "description": "Two files with identical content but different names: the first one encountered is kept in the output, the second is recorded as a duplicate and skipped (not copied).",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "first.jpg",
+        "content": "SAMECONTENT",
+        "mode": "0644"
+      },
+      {
+        "path": "second.png",
+        "content": "SAMECONTENT",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "Duplicate skipped: {SOURCE}/first.jpg",
+      "1 file(s) copied to '{OUTPUT}'.",
+      "1 duplicate(s) skipped - see {OUTPUT}/duplicates_report.txt"
+    ],
+    "output_files": [
+      {
+        "path": "second.png",
+        "sha256": "340a0299eff49883906fe8773274d1d2130dfc5e6c1097e1be26e1cb72bd066b",
+        "mode": "0644"
+      },
+      {
+        "path": "duplicates_report.txt",
+        "mode": "0600"
+      }
+    ],
+    "source_files_after": [
+      "first.jpg",
+      "second.png"
+    ],
+    "report_lines": [
+      "{SOURCE}/first.jpg  (duplicate of {OUTPUT}/second.png)"
+    ]
+  },
+  "nondeterministic": [
+    "Report file's first line is '# run <ISO-8601 local timestamp>' - timestamp excluded here.",
+    "Which of first.jpg/second.png is treated as the 'original' vs the 'duplicate' depends on directory-scan order; observed here as second.png-first (so first.jpg is reported as the duplicate). See note in fixture 05 about scan order.",
+    "duplicates_report.txt mode is 0600 (created with os.open(..., 0o600)), unlike copied media files which get 0644 from the source."
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "uppercase_extension_classified_same",
+  "description": "A file with an uppercase extension (.JPG) is classified into the same category as its lowercase form, but the filename case itself is preserved on disk.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "photo.JPG",
+        "content": "AAAA",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "folder"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "1 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "photo/photo.JPG",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "photo.JPG"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}

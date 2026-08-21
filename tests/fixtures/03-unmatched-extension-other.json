@@ -1,0 +1,51 @@
+{
+  "name": "unmatched_extension_lands_in_other",
+  "description": "In folder mode, a file whose extension is not in any category table is placed under an 'other' subdirectory.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "a.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      },
+      {
+        "path": "weird.xyz",
+        "content": "ZZZZ",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "folder"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "2 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "photo/a.jpg",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      },
+      {
+        "path": "other/weird.xyz",
+        "sha256": "967411641f205748bbbd223a23d4e06b6e609648102da0d886a709108a499889",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "a.jpg",
+      "weird.xyz"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}

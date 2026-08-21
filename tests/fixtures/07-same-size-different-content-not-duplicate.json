@@ -1,0 +1,52 @@
+{
+  "name": "same_size_different_content_not_duplicate",
+  "description": "Two files of identical size but different bytes are NOT treated as duplicates - proves duplicate detection hashes content rather than comparing size.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "x.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      },
+      {
+        "path": "y.jpg",
+        "content": "BBBB",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "2 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "x.jpg",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      },
+      {
+        "path": "y.jpg",
+        "sha256": "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "x.jpg",
+      "y.jpg"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": [],
+  "note": "No duplicates_report.txt file is created at all in this scenario (verified with `ls` failing with 'No such file or directory')."
+}

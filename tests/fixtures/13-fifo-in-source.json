@@ -1,0 +1,43 @@
+{
+  "name": "fifo_in_source_silently_skipped",
+  "description": "A FIFO (named pipe) in the source tree is silently skipped: it is not copied, and unlike a symlink it produces no warning at all, because iter_source_files only yields entries where S_ISREG is true and simply omits everything else without logging.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "a.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": [
+      "pipe.dat"
+    ]
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "1 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "a.jpg",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "a.jpg",
+      "pipe.dat"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}

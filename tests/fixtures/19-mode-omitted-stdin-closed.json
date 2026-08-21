@@ -1,0 +1,36 @@
+{
+  "name": "mode_omitted_stdin_eof_crashes",
+  "description": "BUG: with --mode omitted and stdin closed (/dev/null), prompt_organize_mode() calls input(), which raises EOFError. This is never caught, so the process crashes with an unhandled Python traceback (exit code 1) after having already printed the prompt to stdout. No output directory is created.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "a.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [],
+  "stdin": "__CLOSED__",
+  "observed": {
+    "exit_code": 1,
+    "stdout_lines": [
+      "How would you like to organize files? [flat/folder]: "
+    ],
+    "stderr_contains": [
+      "Traceback (most recent call last):",
+      "EOFError: EOF when reading a line"
+    ],
+    "output_files": [],
+    "source_files_after": [
+      "a.jpg"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": [
+    "Full stderr traceback text (exact file paths, line numbers, Python version framing like the '~~~~^^' caret annotations) is CPython/organizer.py-specific and will not exist in the Rust port at all. Only the class of behavior (crash on EOF, exit code 1, stdout already flushed the prompt, EOFError as the terminating condition) is meaningful to port - the Rust port is expected to define its own (better) behavior here; this fixture documents the Python baseline as a defect, not a contract to replicate byte-for-byte."
+  ]
+}

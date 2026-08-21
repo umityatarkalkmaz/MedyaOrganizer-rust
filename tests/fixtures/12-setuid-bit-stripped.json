@@ -1,0 +1,40 @@
+{
+  "name": "setuid_bit_stripped_on_copy",
+  "description": "A source file with the setuid bit set (mode 4755) is copied with setuid/setgid/sticky bits stripped; the destination ends up 0755. This is intentional per the module docstring (SAFE_PERMISSION_MASK = 0o0777).",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "prog.exe",
+        "content": "AAAA",
+        "mode": "4755"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "1 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "prog.exe",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0755"
+      }
+    ],
+    "source_files_after": [
+      "prog.exe"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}

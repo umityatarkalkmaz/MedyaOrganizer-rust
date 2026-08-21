@@ -1,0 +1,68 @@
+{
+  "name": "symlink_to_file_and_symlink_to_dir_skipped",
+  "description": "A symlink to a regular file and a symlink to a directory are both skipped (never followed, never copied); a warning is logged for each. Files reached through the real (non-symlink) directory path are still processed normally.",
+  "input": {
+    "dirs": [
+      "realdir"
+    ],
+    "files": [
+      {
+        "path": "realfile.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      },
+      {
+        "path": "realdir/inner.jpg",
+        "content": "BBBB",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [
+      {
+        "path": "link_to_file.jpg",
+        "target": "realfile.jpg"
+      },
+      {
+        "path": "link_to_dir",
+        "target": "realdir"
+      }
+    ],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "Skipped symlink (not followed): {SOURCE}/link_to_dir",
+      "Skipped symlink (not followed): {SOURCE}/link_to_file.jpg",
+      "2 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "inner.jpg",
+        "sha256": "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd",
+        "mode": "0644"
+      },
+      {
+        "path": "realfile.jpg",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "realfile.jpg",
+      "realdir/inner.jpg",
+      "link_to_file.jpg",
+      "link_to_dir"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": [
+    "Order of the two 'Skipped symlink' warning lines relative to each other depends on directory-scan order (observed: link_to_dir before link_to_file.jpg); both lines are always emitted before the final summary line."
+  ]
+}

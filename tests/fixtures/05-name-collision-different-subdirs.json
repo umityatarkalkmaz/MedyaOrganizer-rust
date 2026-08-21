@@ -1,0 +1,56 @@
+{
+  "name": "name_collision_different_content",
+  "description": "Two files named same.jpg in different source subdirectories, with different content, collide in the flat output; the second one placed is renamed same_1.jpg. Duplicate detection does not trigger because the content differs.",
+  "input": {
+    "dirs": [
+      "dir1",
+      "dir2"
+    ],
+    "files": [
+      {
+        "path": "dir1/same.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      },
+      {
+        "path": "dir2/same.jpg",
+        "content": "BBBB",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "2 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "same.jpg",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      },
+      {
+        "path": "same_1.jpg",
+        "sha256": "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "dir1/same.jpg",
+      "dir2/same.jpg"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": [
+    "Which of the two colliding files becomes 'same.jpg' and which becomes 'same_1.jpg' depends on the order os.scandir() (Python) / directory-entry iteration (Rust) yields dir1 vs dir2 - observed as dir1-first (same.jpg=AAAA) consistently across 3 reruns on this tmpfs, but this is an OS/filesystem directory-order guarantee, not a program guarantee. The Rust port only needs to match on 'one gets the plain name, the other gets _1' and on the content-hash pairing, not necessarily on which source file wins the plain name."
+  ]
+}

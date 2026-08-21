@@ -1,0 +1,40 @@
+{
+  "name": "file_with_no_extension",
+  "description": "A file with no extension at all (e.g. 'README') has an empty suffix, which is not in the category table, so it lands in 'other'.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "README",
+        "content": "AAAA",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "folder"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "1 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "other/README",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "README"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}

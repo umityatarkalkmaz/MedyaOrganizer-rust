@@ -1,0 +1,39 @@
+{
+  "name": "output_equals_source_refused",
+  "description": "BUG-ish: when --output resolves to the same path as --source, main() logs an error and returns WITHOUT calling sys.exit(1) - the process exit code is 0 even though nothing was done. No output directory is created/altered and the source is untouched.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "a.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--source",
+    "{SOURCE}",
+    "--output",
+    "{SOURCE}",
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "output_equals_source": true,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "--output must differ from --source (every file would be treated as existing output). Try --output {SOURCE}/OrganizedMedia"
+    ],
+    "output_files": [],
+    "source_files_after": [
+      "a.jpg"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}

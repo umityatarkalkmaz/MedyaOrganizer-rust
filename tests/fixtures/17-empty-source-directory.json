@@ -1,0 +1,27 @@
+{
+  "name": "empty_source_directory",
+  "description": "Running against an empty source directory processes zero files, logs the '0 file(s) copied' summary, and never creates the output directory at all (it is created lazily only when a file/report is actually written).",
+  "input": {
+    "dirs": [],
+    "files": [],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "0 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [],
+    "source_files_after": [],
+    "report_lines": []
+  },
+  "nondeterministic": [],
+  "note": "The output directory itself does not exist on disk after this run (verified: `find output` reports 'No such file or directory')."
+}

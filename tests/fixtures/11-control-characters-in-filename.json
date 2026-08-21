@@ -1,0 +1,58 @@
+{
+  "name": "control_characters_in_filename",
+  "description": "A filename containing raw control characters (tab 0x09, 0x01) is preserved verbatim on disk, but is escaped to backslash-x-HH form (display_path) whenever it appears in a log line or in duplicates_report.txt.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "orig.jpg",
+        "content": "SAMECONTENT",
+        "mode": "0644"
+      },
+      {
+        "path": "dup\tname.jpg",
+        "content": "SAMECONTENT",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "Duplicate skipped: {SOURCE}/orig.jpg",
+      "1 file(s) copied to '{OUTPUT}'.",
+      "1 duplicate(s) skipped - see {OUTPUT}/duplicates_report.txt"
+    ],
+    "output_files": [
+      {
+        "path": "dup\tname.jpg",
+        "sha256": "340a0299eff49883906fe8773274d1d2130dfc5e6c1097e1be26e1cb72bd066b",
+        "mode": "0644"
+      },
+      {
+        "path": "duplicates_report.txt",
+        "mode": "0600"
+      }
+    ],
+    "source_files_after": [
+      "orig.jpg",
+      "dup\tname.jpg"
+    ],
+    "report_lines": [
+      "{SOURCE}/orig.jpg  (duplicate of {OUTPUT}/dup\\x09name\\x01.jpg)"
+    ]
+  },
+  "nondeterministic": [
+    "Report file's '# run <timestamp>' header line - timestamp excluded here.",
+    "Which file (orig.jpg vs the control-char-named one) is treated as original vs duplicate depends on scan order; observed here as the control-char-named file being processed first (kept), orig.jpg being the duplicate."
+  ],
+  "note": "The escaping scheme is backslash-x-HH with exactly 2 lowercase hex digits, for every codepoint 0x00-0x1F plus 0x7F (DEL). The raw bytes are unescaped on the actual filesystem entry name - only the log/report text is escaped."
+}

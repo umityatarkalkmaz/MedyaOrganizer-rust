@@ -1,0 +1,73 @@
+{
+  "name": "flat_mode_mixed_extensions",
+  "description": "Flat mode places files of several categories directly in the output directory, no subfolders.",
+  "input": {
+    "dirs": [],
+    "files": [
+      {
+        "path": "a.jpg",
+        "content": "AAAA",
+        "mode": "0644"
+      },
+      {
+        "path": "b.mp4",
+        "content": "BBBB",
+        "mode": "0644"
+      },
+      {
+        "path": "c.pdf",
+        "content": "CCCC",
+        "mode": "0644"
+      },
+      {
+        "path": "d.mp3",
+        "content": "DDDD",
+        "mode": "0644"
+      }
+    ],
+    "symlinks": [],
+    "fifos": []
+  },
+  "args": [
+    "--mode",
+    "flat"
+  ],
+  "stdin": null,
+  "observed": {
+    "exit_code": 0,
+    "stdout_lines": [],
+    "stderr_lines": [
+      "4 file(s) copied to '{OUTPUT}'."
+    ],
+    "output_files": [
+      {
+        "path": "a.jpg",
+        "sha256": "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201",
+        "mode": "0644"
+      },
+      {
+        "path": "b.mp4",
+        "sha256": "4a8d8134f29b0b7b60c126f5532bc9f5d9bb73037373cf6fb872d81f1dcefdfd",
+        "mode": "0644"
+      },
+      {
+        "path": "c.pdf",
+        "sha256": "90b4853e06e722c63b4270463cf558684d7a1e77605d3ad36489d6146e42ab87",
+        "mode": "0644"
+      },
+      {
+        "path": "d.mp3",
+        "sha256": "3989c4e0b53b03fa44fba6af89eeaa5f4347e8496e934ce81364e132cfca25ed",
+        "mode": "0644"
+      }
+    ],
+    "source_files_after": [
+      "a.jpg",
+      "b.mp4",
+      "c.pdf",
+      "d.mp3"
+    ],
+    "report_lines": []
+  },
+  "nondeterministic": []
+}
