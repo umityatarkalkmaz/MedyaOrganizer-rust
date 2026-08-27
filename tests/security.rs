@@ -10,19 +10,20 @@ mod common;
 
 use common::{Workspace, base_cmd, display, lines_of, under, write_file};
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 use std::path::Path;
 #[cfg(unix)]
 use std::time::Duration;
 
 fn sha256_hex(path: &Path) -> String {
-    let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {path:?} for hashing: {e}"));
+    let bytes =
+        std::fs::read(path).unwrap_or_else(|e| panic!("read {} for hashing: {e}", path.display()));
     let mut hasher = Sha256::new();
     hasher.update(&bytes);
-    hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    hasher.finalize().iter().fold(String::new(), |mut out, b| {
+        let _ = write!(out, "{b:02x}");
+        out
+    })
 }
 
 const AAAA_SHA256: &str = "63c1dd951ffedf6f7fd968ad4efa39b8ed584f162f46e715114ee184f8de9201";

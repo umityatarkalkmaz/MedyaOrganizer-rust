@@ -27,6 +27,12 @@ use windows as platform;
 /// check and this open call). Fifos, device nodes, sockets, and other
 /// non-regular file types are never opened -- this call fails for them
 /// instead of blocking or reading garbage.
+///
+/// # Errors
+///
+/// Returns an error if `path` does not exist, if its final component is a
+/// symlink, or if the opened entry's own metadata shows it is not a
+/// regular file (fifo, device node, socket, directory, ...).
 pub fn open_regular_for_read(path: &Path) -> io::Result<File> {
     platform::open_regular_for_read(path)
 }
@@ -36,6 +42,13 @@ pub fn open_regular_for_read(path: &Path) -> io::Result<File> {
 /// never following a symlink planted at that path (including a dangling
 /// one). An entry planted between a prior existence check and this call
 /// cannot redirect the write outside the intended directory.
+///
+/// # Errors
+///
+/// Returns an error if any entry (regular file, directory, symlink -- including
+/// dangling -- or other node) already exists at `path`, or if the
+/// underlying create call otherwise fails (e.g. the parent directory does
+/// not exist or is not writable).
 pub fn create_new_exclusive(path: &Path) -> io::Result<File> {
     platform::create_new_exclusive(path)
 }
@@ -44,12 +57,22 @@ pub fn create_new_exclusive(path: &Path) -> io::Result<File> {
 /// the low 9 bits (owner/group/other read-write-execute); setuid, setgid,
 /// and sticky bits are always cleared. On platforms without POSIX
 /// permission bits, this is a no-op.
+///
+/// # Errors
+///
+/// Returns an error if setting permissions on `dest` fails (e.g. `dest`
+/// does not exist or the process lacks permission to change its mode).
 pub fn apply_safe_permissions(dest: &Path, source: &std::fs::Metadata) -> io::Result<()> {
     platform::apply_safe_permissions(dest, source)
 }
 
 /// Copy modification and access times from `source` metadata onto `dest`,
 /// at nanosecond precision.
+///
+/// # Errors
+///
+/// Returns an error if setting the file times on `dest` fails (e.g.
+/// `dest` does not exist or the process lacks permission to change it).
 pub fn copy_times(dest: &Path, source: &std::fs::Metadata) -> io::Result<()> {
     let mtime = filetime::FileTime::from_last_modification_time(source);
     let atime = filetime::FileTime::from_last_access_time(source);

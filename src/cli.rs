@@ -77,6 +77,15 @@ pub enum Resolved {
 /// Turn parsed flags into a fully-resolved `Options`, prompting on stdin
 /// for anything left unspecified (`--mode`) or requiring confirmation
 /// (`--move`).
+///
+/// # Errors
+///
+/// Returns an error if `--source` was not given and the current working
+/// directory cannot be determined, if the resolved `--output` equals the
+/// resolved `--source`, if writing or flushing an interactive prompt to
+/// `stdout` fails, or if reading the answer from `stdin` fails or reaches
+/// end-of-file before a line arrives (for `--mode` when omitted, or for
+/// the `--move` confirmation when `--move` was given).
 pub fn resolve_options(
     raw: RawArgs,
     stdin: &mut impl BufRead,

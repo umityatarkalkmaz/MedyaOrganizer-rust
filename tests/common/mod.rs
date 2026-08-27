@@ -92,7 +92,7 @@ pub fn write_file_with_mode(
 pub fn set_mode(path: &Path, mode: u32) {
     use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(path, fs::Permissions::from_mode(mode))
-        .unwrap_or_else(|e| panic!("set permissions {mode:o} on {path:?}: {e}"));
+        .unwrap_or_else(|e| panic!("set permissions {mode:o} on {}: {e}", path.display()));
 }
 
 pub fn parse_octal_mode(mode_octal: &str) -> u32 {
@@ -163,7 +163,7 @@ pub fn write_fifo(base: &Path, relative: &str) -> PathBuf {
         .arg(&full)
         .status()
         .expect("run mkfifo to create fixture fifo");
-    assert!(status.success(), "mkfifo failed for {full:?}");
+    assert!(status.success(), "mkfifo failed for {}", full.display());
     full
 }
 
@@ -186,22 +186,6 @@ pub fn display(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
-/// Escape control characters (0x00-0x1F and 0x7F) as `\xNN`, per
-/// docs/SPEC.md's "Output to logs" section. Used to compute expected
-/// log/report text for filenames containing raw control characters.
-pub fn escape_control_chars(raw: &str) -> String {
-    let mut out = String::new();
-    for ch in raw.chars() {
-        let code = ch as u32;
-        if code <= 0x1F || code == 0x7F {
-            out.push_str(&format!("\\x{code:02x}"));
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-
 /// Split process output bytes into lines the way the fixtures record
 /// `stdout_lines` / `stderr_lines`: newline-separated, no trailing empty
 /// element for a stream that ends with '\n', and an empty vector for empty
@@ -215,7 +199,7 @@ pub fn lines_of(bytes: &[u8]) -> Vec<String> {
 }
 
 pub fn read_file_string(path: &Path) -> String {
-    fs::read_to_string(path).unwrap_or_else(|e| panic!("read {path:?} as UTF-8: {e}"))
+    fs::read_to_string(path).unwrap_or_else(|e| panic!("read {} as UTF-8: {e}", path.display()))
 }
 
 /// Every non-directory entry (regular file, symlink, fifo, ...) reachable
@@ -254,7 +238,8 @@ pub fn list_non_dir_entries(root: &Path) -> Option<Vec<String>> {
 pub fn assert_dir_was_never_created(root: &Path, context: &str) {
     assert!(
         !root.exists(),
-        "expected {context} ({root:?}) to have never been created, but it exists"
+        "expected {context} ({}) to have never been created, but it exists",
+        root.display()
     );
 }
 
@@ -264,7 +249,7 @@ pub fn assert_dir_was_never_created(root: &Path, context: &str) {
 pub fn mode_bits(path: &Path) -> u32 {
     use std::os::unix::fs::PermissionsExt;
     fs::metadata(path)
-        .unwrap_or_else(|e| panic!("stat {path:?}: {e}"))
+        .unwrap_or_else(|e| panic!("stat {}: {e}", path.display()))
         .permissions()
         .mode()
         & 0o7777
@@ -279,8 +264,10 @@ pub fn assert_unix_mode(path: &Path, expected_octal: &str, context: &str) {
     let expected = parse_octal_mode(expected_octal);
     let actual = mode_bits(path);
     assert_eq!(
-        actual, expected,
-        "unexpected permission bits for {context} ({path:?}): expected 0o{expected_octal}, got 0o{actual:o}"
+        actual,
+        expected,
+        "unexpected permission bits for {context} ({}): expected 0o{expected_octal}, got 0o{actual:o}",
+        path.display()
     );
 }
 

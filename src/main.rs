@@ -16,7 +16,7 @@ fn main() {
 
     match resolve_options(raw, &mut stdin_lock, &mut stdout_lock) {
         Ok(Resolved::Options(options)) => {
-            organize::run(options);
+            organize::run(&options);
         }
         Ok(Resolved::MoveAborted) => {
             eprintln!("Aborted by user.");

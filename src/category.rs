@@ -20,6 +20,7 @@ pub enum Category {
 
 impl Category {
     /// The directory name used for this category in `--mode folder`.
+    #[must_use]
     pub fn dir_name(self) -> &'static str {
         match self {
             Category::Photo => "photo",
@@ -40,6 +41,7 @@ impl Category {
 /// Classify a file by its extension (case-insensitive), per docs/SPEC.md's
 /// classification table. A file whose extension does not match any entry
 /// (including one with no extension at all) classifies as `Category::Other`.
+#[must_use]
 pub fn classify(path: &Path) -> Category {
     let Some(ext) = path.extension() else {
         return Category::Other;
