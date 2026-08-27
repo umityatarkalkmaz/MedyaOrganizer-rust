@@ -81,10 +81,10 @@ impl<'a> RunContext<'a> {
 /// Run a full organize pass: scan `options.source`, place every eligible
 /// file under `options.output`, and log a summary at the end. Per-file
 /// errors are logged and counted, never fatal to the run as a whole.
-pub fn run(options: Options) {
-    let mut ctx = RunContext::new(&options);
+pub fn run(options: &Options) {
+    let mut ctx = RunContext::new(options);
     scan_and_process(&options.source, &mut ctx);
-    print_summary(&options, &ctx.counts);
+    print_summary(options, &ctx.counts);
 }
 
 /// Recursively scan `dir`: a directory's own file entries are processed
@@ -108,7 +108,7 @@ fn scan_and_process(dir: &Path, ctx: &mut RunContext) {
             Err(e) => eprintln!("Failed to scan '{}': {}", display_path(dir), e),
         }
     }
-    listed.sort_by_key(|e| e.file_name());
+    listed.sort_by_cached_key(fs::DirEntry::file_name);
 
     let mut files: Vec<(PathBuf, Metadata)> = Vec::new();
     let mut dirs: Vec<PathBuf> = Vec::new();
@@ -142,31 +142,106 @@ fn scan_and_process(dir: &Path, ctx: &mut RunContext) {
         // here silently -- no log line, unlike a symlink.
     }
 
-    for (path, meta) in files {
-        process_file(path, &meta, ctx);
-    }
+    process_files_batch(&files, ctx);
     for sub in dirs {
         scan_and_process(&sub, ctx);
     }
 }
 
-fn process_file(path: PathBuf, meta: &Metadata, ctx: &mut RunContext) {
-    let category = classify(&path);
+/// Process one directory's own files (already sorted, per docs/SPEC.md's
+/// "Traversal order") as a batch: figure out ahead of time which of them
+/// will need a content hash, compute exactly those in parallel worker
+/// threads (the only part of this function that is not strictly serial),
+/// then place/report/count each file one at a time, in order, exactly as
+/// the fully-serial implementation did.
+///
+/// A file needs a precomputed hash under precisely the condition the old
+/// lazy, fully-inline algorithm would have hashed it: its size already has
+/// placed entries from earlier in the traversal, or another file later or
+/// earlier in *this* batch shares its size. Determining this is pure
+/// bookkeeping over sizes already known from `Metadata` -- no I/O, so it
+/// stays serial and cheap.
+fn process_files_batch(files: &[(PathBuf, Metadata)], ctx: &mut RunContext) {
+    if files.is_empty() {
+        return;
+    }
+
+    let eligible: Vec<bool> = files
+        .iter()
+        .map(|(path, _)| !(classify(path) == Category::Other && ctx.options.skip_unmatched))
+        .collect();
+
+    let mut batch_size_counts: HashMap<u64, u32> = HashMap::new();
+    for ((_, meta), &elig) in files.iter().zip(&eligible) {
+        if elig {
+            *batch_size_counts.entry(meta.len()).or_insert(0) += 1;
+        }
+    }
+
+    let mut indices_to_hash: Vec<usize> = Vec::new();
+    let mut paths_to_hash: Vec<PathBuf> = Vec::new();
+    for (i, ((path, meta), &elig)) in files.iter().zip(&eligible).enumerate() {
+        if !elig {
+            continue;
+        }
+        let size = meta.len();
+        let collides = ctx.dedup.has_entries_for_size(size) || batch_size_counts[&size] > 1;
+        if collides {
+            indices_to_hash.push(i);
+            paths_to_hash.push(path.clone());
+        }
+    }
+
+    // The only parallel step: SHA-256 every file flagged above. Results are
+    // buffered here and replayed by the serial loop below in traversal
+    // order -- never printed or acted on from a worker thread.
+    let hash_results = crate::dedup::hash_files_parallel(&paths_to_hash);
+    let mut precomputed: Vec<Option<io::Result<[u8; 32]>>> =
+        (0..files.len()).map(|_| None).collect();
+    for (idx, result) in indices_to_hash.into_iter().zip(hash_results) {
+        precomputed[idx] = Some(result);
+    }
+
+    for ((path, meta), hash) in files.iter().zip(precomputed) {
+        process_file(path, meta, hash, ctx);
+    }
+}
+
+fn process_file(
+    path: &Path,
+    meta: &Metadata,
+    precomputed_hash: Option<io::Result<[u8; 32]>>,
+    ctx: &mut RunContext,
+) {
+    let category = classify(path);
     if category == Category::Other && ctx.options.skip_unmatched {
         return;
     }
 
     let size = meta.len();
-    match ctx.dedup.find_duplicate(&path, size) {
+    let candidate_hash = match precomputed_hash {
+        Some(Ok(h)) => Some(h),
+        Some(Err(e)) => {
+            eprintln!("Failed to inspect '{}': {}", display_path(path), e);
+            ctx.counts.failed += 1;
+            return;
+        }
+        None => None,
+    };
+
+    match ctx
+        .dedup
+        .find_duplicate_with_candidate_hash(path, size, candidate_hash)
+    {
         Ok(Some(original_dest)) => {
-            eprintln!("Duplicate skipped: {}", display_path(&path));
-            ctx.record_duplicate(&path, &original_dest);
+            eprintln!("Duplicate skipped: {}", display_path(path));
+            ctx.record_duplicate(path, &original_dest);
             if ctx.options.do_move
-                && let Err(e) = fs::remove_file(&path)
+                && let Err(e) = fs::remove_file(path)
             {
                 eprintln!(
                     "Failed to remove duplicate source '{}': {}",
-                    display_path(&path),
+                    display_path(path),
                     e
                 );
             }
@@ -174,7 +249,7 @@ fn process_file(path: PathBuf, meta: &Metadata, ctx: &mut RunContext) {
         }
         Ok(None) => {}
         Err(e) => {
-            eprintln!("Failed to inspect '{}': {}", display_path(&path), e);
+            eprintln!("Failed to inspect '{}': {}", display_path(path), e);
             ctx.counts.failed += 1;
             return;
         }
@@ -185,19 +260,20 @@ fn process_file(path: PathBuf, meta: &Metadata, ctx: &mut RunContext) {
         Mode::Folder => ctx.options.output.join(category.dir_name()),
     };
 
-    match place_file(&path, meta, &dest_dir, ctx) {
+    match place_file(path, meta, &dest_dir, ctx) {
         Ok(dest_path) => {
-            ctx.dedup.register_placed(dest_path, size);
+            ctx.dedup
+                .register_placed_with_hash(dest_path, size, candidate_hash);
             ctx.counts.placed += 1;
             if ctx.options.do_move
-                && let Err(e) = fs::remove_file(&path)
+                && let Err(e) = fs::remove_file(path)
             {
-                eprintln!("Failed to move '{}': {}", display_path(&path), e);
+                eprintln!("Failed to move '{}': {}", display_path(path), e);
             }
         }
         Err(e) => {
             let verb = if ctx.options.do_move { "move" } else { "copy" };
-            eprintln!("Failed to {verb} '{}': {}", display_path(&path), e);
+            eprintln!("Failed to {verb} '{}': {}", display_path(path), e);
             ctx.counts.failed += 1;
         }
     }
