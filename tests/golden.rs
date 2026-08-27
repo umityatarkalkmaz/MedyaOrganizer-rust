@@ -23,26 +23,29 @@
 
 mod common;
 
+#[cfg(unix)]
+use common::write_file_with_mode;
 use common::{
     Workspace, assert_dir_was_never_created, base_cmd, display, lines_of, report_body_lines, under,
     write_file,
 };
 #[cfg(unix)]
-use common::{escape_control_chars, write_file_with_mode};
+use media_organizer::display::escape_control_chars;
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 use std::path::Path;
 
 /// Hex-encoded SHA-256 of a file's contents, for comparing against a
 /// fixture's recorded `output_files[].sha256`.
 fn sha256_hex(path: &Path) -> String {
-    let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {path:?} for hashing: {e}"));
+    let bytes =
+        std::fs::read(path).unwrap_or_else(|e| panic!("read {} for hashing: {e}", path.display()));
     let mut hasher = Sha256::new();
     hasher.update(&bytes);
-    hasher
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    hasher.finalize().iter().fold(String::new(), |mut out, b| {
+        let _ = write!(out, "{b:02x}");
+        out
+    })
 }
 
 #[cfg(unix)]
