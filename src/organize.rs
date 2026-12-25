@@ -87,6 +87,26 @@ pub fn run(options: &Options) {
     print_summary(options, &ctx.counts);
 }
 
+/// The first category folder this run could write to that is a link leading
+/// outside `output`, together with the place it leads to.
+///
+/// Meant to be called before the run starts: a file placed in such a folder
+/// would land outside the output directory.
+#[must_use]
+pub fn find_category_link_outside(
+    output: &Path,
+    skip_unmatched: bool,
+) -> Option<(PathBuf, PathBuf)> {
+    Category::ALL
+        .into_iter()
+        .filter(|category| !(*category == Category::Other && skip_unmatched))
+        .find_map(|category| {
+            let folder = output.join(category.dir_name());
+            let target = safe_fs::link_target_outside(&folder, output)?;
+            Some((folder, target))
+        })
+}
+
 /// Recursively scan `dir`: a directory's own file entries are processed
 /// (in sorted order) before descending into its subdirectories (also in
 /// sorted order), per docs/SPEC.md's "Traversal order". The output
@@ -129,7 +149,7 @@ fn scan_and_process(dir: &Path, ctx: &mut RunContext) {
         if file_type.is_symlink() {
             eprintln!("Skipped symlink (not followed): {}", display_path(&path));
         } else if file_type.is_dir() {
-            if path == ctx.options.output {
+            if is_output_dir(&path, &ctx.options.output) {
                 // Prune the output subtree: never traversed, so a re-run
                 // never re-ingests files it previously wrote there.
                 continue;
@@ -146,6 +166,15 @@ fn scan_and_process(dir: &Path, ctx: &mut RunContext) {
     for sub in dirs {
         scan_and_process(&sub, ctx);
     }
+}
+
+/// Whether the scanned directory `dir` is the output directory.
+///
+/// Asked for every directory rather than resolved once up front, because the
+/// output may not exist yet when the run starts. An error means one of the two
+/// cannot be opened; while the output does not exist, `dir` cannot be it.
+fn is_output_dir(dir: &Path, output: &Path) -> bool {
+    dir == output || safe_fs::is_same_entry(dir, output).unwrap_or(false)
 }
 
 /// Process one directory's own files (already sorted, per docs/SPEC.md's
@@ -234,6 +263,22 @@ fn process_file(
         .find_duplicate_with_candidate_hash(path, size, candidate_hash)
     {
         Ok(Some(original_dest)) => {
+            // Last line of defence before a delete. A file this run has
+            // placed can come up in the scan again when part of the output
+            // lies inside the source in a way pruning cannot see. It matches
+            // itself, and removing that "duplicate" removes the only copy.
+            match safe_fs::is_same_entry(path, &original_dest) {
+                Ok(false) => {}
+                Ok(true) => {
+                    eprintln!("Skipped file already in place: {}", display_path(path));
+                    return;
+                }
+                Err(e) => {
+                    eprintln!("Failed to inspect '{}': {}", display_path(path), e);
+                    ctx.counts.failed += 1;
+                    return;
+                }
+            }
             eprintln!("Duplicate skipped: {}", display_path(path));
             ctx.record_duplicate(path, &original_dest);
             if ctx.options.do_move
@@ -386,5 +431,35 @@ fn print_summary(options: &Options, counts: &Counts) {
     }
     if counts.failed > 0 {
         eprintln!("{} file(s) failed.", counts.failed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_placed_file_met_again_is_never_deleted_as_its_own_duplicate() {
+        // Pruning the output and refusing category links keep the scan away
+        // from placed files. The check right before the delete must hold on
+        // its own as well, so the scan is bypassed here.
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let placed = dir.path().join("a.jpg");
+        fs::write(&placed, "AAAA").expect("write file");
+        let meta = fs::metadata(&placed).expect("read metadata");
+        let options = Options {
+            source: dir.path().to_path_buf(),
+            output: dir.path().join("output"),
+            mode: Mode::Folder,
+            do_move: true,
+            skip_unmatched: false,
+        };
+        let mut ctx = RunContext::new(&options);
+        ctx.dedup.register_placed(placed.clone(), meta.len());
+
+        process_file(&placed, &meta, None, &mut ctx);
+
+        assert!(placed.is_file(), "the only copy was deleted");
+        assert_eq!(ctx.counts.duplicates, 0);
     }
 }

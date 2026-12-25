@@ -3,7 +3,7 @@
 //! answer may come from a terminal or a pipe alike (docs/SPEC.md, "Flags").
 
 use crate::display::display_path;
-use crate::organize::{Mode, Options};
+use crate::organize::{Mode, Options, find_category_link_outside};
 use clap::{Parser, ValueEnum};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -57,14 +57,9 @@ impl From<ModeArg> for Mode {
 /// A fatal error resolving the final set of options: either the
 /// `--output`/`--source` precondition, or a required prompt whose answer
 /// never arrived (stdin hit end-of-file).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
 pub struct ResolveError(pub String);
-
-impl std::fmt::Display for ResolveError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
 
 /// Outcome of resolving CLI args plus any required prompts.
 pub enum Resolved {
@@ -82,7 +77,8 @@ pub enum Resolved {
 ///
 /// Returns an error if `--source` was not given and the current working
 /// directory cannot be determined, if the resolved `--output` equals the
-/// resolved `--source`, if writing or flushing an interactive prompt to
+/// resolved `--source`, if a category folder that would be written to is a
+/// link leading outside the output directory, if writing or flushing an interactive prompt to
 /// `stdout` fails, or if reading the answer from `stdin` fails or reaches
 /// end-of-file before a line arrives (for `--mode` when omitted, or for
 /// the `--move` confirmation when `--move` was given).
@@ -98,7 +94,9 @@ pub fn resolve_options(
     };
     let output = raw.output.unwrap_or_else(|| source.join("OrganizedMedia"));
 
-    if output == source {
+    // A path that cannot be opened is not an error here: the output usually
+    // does not exist yet, and a missing source is reported by the scan.
+    if output == source || crate::fs::is_same_entry(&output, &source).unwrap_or(false) {
         return Err(ResolveError(format!(
             "--output must differ from --source (every file would be treated as existing output). Try --output {}/OrganizedMedia",
             display_path(&source)
@@ -109,6 +107,18 @@ pub fn resolve_options(
         Some(m) => Mode::from(m),
         None => prompt_mode(stdin, stdout)?,
     };
+
+    // Checked before the --move question, so nobody confirms a run that cannot
+    // start.
+    if mode == Mode::Folder
+        && let Some((folder, target)) = find_category_link_outside(&output, raw.skip_unmatched)
+    {
+        return Err(ResolveError(format!(
+            "category folder '{}' is a link that leads outside the output directory, to '{}'. Nothing was copied or moved. Remove the link or choose another --output",
+            display_path(&folder),
+            display_path(&target)
+        )));
+    }
 
     if raw.move_files && !prompt_move_confirmation(stdin, stdout)? {
         return Ok(Resolved::MoveAborted);

@@ -34,6 +34,8 @@ pub fn create_new_exclusive(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
+// The Unix twin can fail; both share one signature.
+#[allow(clippy::unnecessary_wraps)]
 pub fn apply_safe_permissions(_dest: &Path, _source: &Metadata) -> io::Result<()> {
     // POSIX permission bits (docs/SPEC.md's "Metadata preservation") do not
     // exist on Windows; nothing to copy.
