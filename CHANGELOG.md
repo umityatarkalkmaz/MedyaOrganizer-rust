@@ -19,4 +19,7 @@ Releases before this file existed are listed on the
 
 ### Changed
 
+- In `folder` mode the run stops before touching any file if a category folder in the output
+  (such as `photo`) is a link that leads outside the output directory. Files used to be
+  written to the link's target.
 - Building from source needs Rust 1.99.

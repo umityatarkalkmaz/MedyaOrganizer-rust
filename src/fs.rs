@@ -9,7 +9,7 @@
 
 use std::fs::File;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[cfg(unix)]
 mod unix;
@@ -46,6 +46,27 @@ pub fn open_regular_for_read(path: &Path) -> io::Result<File> {
 /// Returns an error if either path does not exist or cannot be opened.
 pub fn is_same_entry(a: &Path, b: &Path) -> io::Result<bool> {
     same_file::is_same_file(a, b)
+}
+
+/// Where the entry `link` leads, if it is a link that does not stay inside the
+/// directory `root`. `None` if `link` does not exist, is not a link, or leads
+/// to a place under `root`.
+///
+/// Windows junctions and mounted folders count as links. A link that cannot be
+/// resolved (for example to a disk that is not mounted) counts as leading
+/// outside, because nothing shows that it stays inside.
+#[must_use]
+pub fn link_target_outside(link: &Path, root: &Path) -> Option<PathBuf> {
+    let is_link = std::fs::symlink_metadata(link).is_ok_and(|meta| meta.is_symlink());
+    if !is_link {
+        return None;
+    }
+    match (std::fs::canonicalize(link), std::fs::canonicalize(root)) {
+        (Ok(target), Ok(root)) if target.starts_with(&root) => None,
+        (Ok(target), _) => Some(target),
+        // Not resolvable: show what the link itself says.
+        (Err(_), _) => Some(std::fs::read_link(link).unwrap_or_else(|_| link.to_path_buf())),
+    }
 }
 
 /// Create a new file at `path`, failing if any entry already exists there

@@ -167,36 +167,6 @@ fn an_output_symlink_to_the_source_is_rejected() {
     assert!(ws.source.join("a.jpg").is_file());
 }
 
-#[cfg(unix)]
-#[test]
-fn a_placed_file_met_again_is_never_deleted_as_its_own_duplicate() {
-    // The output itself is outside the source, but its `photo` folder is a
-    // symlink back into it. Pruning the output cannot catch this one; the
-    // check right before the delete has to.
-    let ws = Workspace::new();
-    write_file(&ws.source, "a.jpg", "AAAA");
-    let library = mkdirs(&ws.source, "library");
-    mkdirs(&ws.root_path, "output");
-    common::write_symlink(
-        &ws.output,
-        "photo",
-        library.to_str().expect("utf-8 temp path"),
-    );
-
-    let result = run(&ws, &ws.source, &ws.output, true);
-
-    assert_eq!(
-        list_non_dir_entries(&ws.source).expect("source must exist"),
-        vec!["library/a.jpg".to_string()],
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    assert!(
-        !ws.output.join("duplicates_report.txt").exists(),
-        "a file is not a duplicate of itself"
-    );
-}
-
 /// Windows only: macOS volumes can be case-sensitive, Windows ones are not
 /// by default.
 #[cfg(windows)]

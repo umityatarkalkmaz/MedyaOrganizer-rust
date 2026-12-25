@@ -3,7 +3,7 @@
 //! answer may come from a terminal or a pipe alike (docs/SPEC.md, "Flags").
 
 use crate::display::display_path;
-use crate::organize::{Mode, Options};
+use crate::organize::{Mode, Options, find_category_link_outside};
 use clap::{Parser, ValueEnum};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -77,7 +77,8 @@ pub enum Resolved {
 ///
 /// Returns an error if `--source` was not given and the current working
 /// directory cannot be determined, if the resolved `--output` equals the
-/// resolved `--source`, if writing or flushing an interactive prompt to
+/// resolved `--source`, if a category folder that would be written to is a
+/// link leading outside the output directory, if writing or flushing an interactive prompt to
 /// `stdout` fails, or if reading the answer from `stdin` fails or reaches
 /// end-of-file before a line arrives (for `--mode` when omitted, or for
 /// the `--move` confirmation when `--move` was given).
@@ -106,6 +107,18 @@ pub fn resolve_options(
         Some(m) => Mode::from(m),
         None => prompt_mode(stdin, stdout)?,
     };
+
+    // Checked before the --move question, so nobody confirms a run that cannot
+    // start.
+    if mode == Mode::Folder
+        && let Some((folder, target)) = find_category_link_outside(&output, raw.skip_unmatched)
+    {
+        return Err(ResolveError(format!(
+            "category folder '{}' is a link that leads outside the output directory, to '{}'. Nothing was copied or moved. Remove the link or choose another --output",
+            display_path(&folder),
+            display_path(&target)
+        )));
+    }
 
     if raw.move_files && !prompt_move_confirmation(stdin, stdout)? {
         return Ok(Resolved::MoveAborted);

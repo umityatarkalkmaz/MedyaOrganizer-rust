@@ -47,6 +47,11 @@ da — `echo folder | media-organizer` ile `--mode folder` aynı şeydir.
 sembolik bağlantı, büyük/küçük harf) bunu değiştirmez. Çıktı dizini kaynağın
 içindeyse, nasıl yazılırsa yazılsın taranmaz.
 
+`folder` modunda çıktıdaki bir kategori klasörü (örneğin `photo`) çıktı dizininin
+dışına giden bir bağlantıysa program hiçbir dosyaya dokunmadan durur, klasörü ve
+bağlantının hedefini yazar. Fotoğrafları başka bir diskte toplamak için bağlantı
+yerine `--output` ile o diski gösterin.
+
 ## Desteklenen dosya türleri
 
 | Kategori | Uzantılar |
@@ -82,6 +87,8 @@ olabileceği için:
   açılmaz — kaynaktaki bir fifo çalışmayı kilitleyemez.
 - Hedef dosya adları atomik olarak ayrılır: o yola yerleştirilmiş bir sembolik
   bağlantı (kırık olsa bile) yazmayı çıktı dizini dışına yönlendiremez.
+- Kategori klasörü çıktı dizininin dışına giden bir bağlantıysa (Windows'ta
+  junction dahil) çalışma başlamadan durur.
 - setuid/setgid/sticky bitleri kopyaya taşınmaz.
 - Dosya adlarındaki kontrol karakterleri log ve rapor çıktısında kaçışlanır.
 
@@ -97,6 +104,7 @@ bilinçli istisnalardır:
 |---|---|
 | Hata durumunda sıfırdışı çıkış kodu | Python hata yazıp 0 dönüyordu; script içinden çağrıldığında hata sessizce başarı sayılırdı |
 | `--move` altında yinelenen kaynak dosya silinir | Python onu kaynakta bırakıyor, taşıma modunda birikiyorlardı. İçerik hedefte durduğu için veri kaybı olmaz |
+| Dışarı giden bağlantı olan kategori klasöründe durma | Bağlantı izlenirse dosyalar çıktı dizininin dışına yazılır; önceki sürümler böyle yapıyordu |
 | Cevapsız kalan soruda net hata | Python yakalanmamış `EOFError` ile traceback basıyordu |
 | Tarama sırası isme göre sabit | Python bunu işletim sistemine bırakıyordu; aynı girdi her platformda aynı çıktıyı versin diye tanımlandı |
 | `--version` | Binary dağıtıldığı için hangi yapının çalıştığı bilinebilmeli |
