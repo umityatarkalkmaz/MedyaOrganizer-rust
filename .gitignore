@@ -9,6 +9,9 @@
 target/
 **/*.rs.bk
 
+# --- Written by the CI test step ---
+/test-output.txt
+
 # --- Project-scoped tool binaries ---
 .tools/
 

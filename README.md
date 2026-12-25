@@ -104,7 +104,7 @@ bilinçli istisnalardır:
 ## Geliştirme
 
 ```bash
-cargo test                                   # 34 test
+cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --all --check
 ```

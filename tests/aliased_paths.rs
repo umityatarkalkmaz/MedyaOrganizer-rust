@@ -11,7 +11,7 @@
 mod common;
 
 use common::{Workspace, cmd, list_non_dir_entries, mkdirs, write_file};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Two files at different depths, plus an output directory left behind by an
 /// earlier run, so the scan meets it from the start.
@@ -51,12 +51,12 @@ fn assert_moved_once(ws: &Workspace, result: &std::process::Output, context: &st
     assert_eq!(result.status.code(), Some(0), "{context}");
 }
 
+/// Picks how one test case spells the source and the output, in that order.
+type Spelling = fn(&Workspace) -> (PathBuf, PathBuf);
+
 #[test]
 fn moving_keeps_every_file_however_the_nested_output_is_spelled() {
-    let spellings: [(
-        &str,
-        fn(&Workspace) -> (std::path::PathBuf, std::path::PathBuf),
-    ); 5] = [
+    let spellings: [(&str, Spelling); 5] = [
         ("relative source, absolute output", |ws| {
             (".".into(), ws.output.clone())
         }),
