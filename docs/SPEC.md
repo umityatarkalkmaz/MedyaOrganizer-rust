@@ -21,7 +21,7 @@ Recursively scan a source directory and copy or move regular files into an outpu
 
 ### Preconditions
 
-- If `--output` equals `--source`, exit with a non-zero status and an error message.
+- If `--output` and `--source` name the same directory, exit with a non-zero status and an error message. The directories are compared, not the text of the paths: another spelling (relative or absolute, `.` or `..` components, a symlink, another letter case on a case-insensitive filesystem) is still the same directory.
 - If a prompt is required (`--mode` omitted, or `--move` passed) and stdin reaches end-of-file before an answer is read, exit with a non-zero status and an error message naming which answer was missing.
 
 ## Classification
@@ -76,7 +76,7 @@ there. The port defines it, so the same input tree always produces the same
 output tree on every platform.
 
 ### Output directory exclusion
-During the scan of the source directory, the output directory is not traversed. This allows a re-run with the same output location to skip processing files from the previous run without re-reading or comparing them.
+During the scan of the source directory, the output directory is not traversed, however `--output` spells it and even if it is created during the run. This allows a re-run with the same output location to skip processing files from the previous run without re-reading or comparing them.
 
 ## Duplicate detection
 
@@ -91,6 +91,8 @@ When a new file of a size that is already present (a "size collision") is encoun
 
 ### Under `--move`
 When a duplicate is detected, the source file is deleted (unlike the Python version, which leaves it in place). It is still recorded in the report.
+
+A file is never a duplicate of itself. If the scan meets a file that this run has placed (part of the output can lie inside the source, for example through a symlinked category directory), it is left alone: not deleted, not reported and not counted.
 
 ### Report format
 The duplicates report is a file named `duplicates_report.txt` in the output directory. It is appended to, never overwritten. On the first duplicate of a run, a header line is written:
@@ -148,7 +150,7 @@ If an error occurs after the destination file is created (e.g., during content c
 If a directory cannot be opened or scanned (e.g., permission denied), the error is logged and that directory is skipped; the scan continues with other directories.
 
 ### Fatal errors that stop processing
-- `--output` equal to `--source`: exit non-zero.
+- `--output` and `--source` naming the same directory: exit non-zero.
 - A required prompt (`--mode` omitted, or `--move` passed) hits end-of-file before an answer is read: exit non-zero.
 - EOF encountered at an interactive prompt (mode selection or move confirmation): exit non-zero with a clear error.
 
@@ -161,6 +163,7 @@ At the end of the scan, the following are logged:
 
 ### Log messages
 - When a file is skipped as a duplicate: `Duplicate skipped: <path>`
+- When the scan meets a file this run has placed: `Skipped file already in place: <path>`
 - When a file fails during copy or move: `Failed to {copy|move} '<path>': <error>`
 - When a symlink is encountered: `Skipped symlink (not followed): <path>`
 - When a directory scan fails: `Failed to scan '<path>': <error>`

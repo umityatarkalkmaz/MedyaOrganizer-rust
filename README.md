@@ -43,7 +43,9 @@ media-organizer --source /yol/kaynak --output /yol/hedef --mode folder
 Bayrak verilmezse gerekli bilgi sorulur. Cevap terminalden de gelebilir borudan
 da — `echo folder | media-organizer` ile `--mode folder` aynı şeydir.
 
-`--output` ile `--source` aynı dizin olamaz.
+`--output` ile `--source` aynı dizin olamaz; farklı yazılmış olmaları (göreli yol,
+sembolik bağlantı, büyük/küçük harf) bunu değiştirmez. Çıktı dizini kaynağın
+içindeyse, nasıl yazılırsa yazılsın taranmaz.
 
 ## Desteklenen dosya türleri
 

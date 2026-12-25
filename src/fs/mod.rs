@@ -37,6 +37,17 @@ pub fn open_regular_for_read(path: &Path) -> io::Result<File> {
     platform::open_regular_for_read(path)
 }
 
+/// Whether `a` and `b` name the same existing file or directory, however the
+/// two paths are spelled: relative or absolute, through a symlink, or in
+/// another letter case on a case-insensitive filesystem.
+///
+/// # Errors
+///
+/// Returns an error if either path does not exist or cannot be opened.
+pub fn is_same_entry(a: &Path, b: &Path) -> io::Result<bool> {
+    same_file::is_same_file(a, b)
+}
+
 /// Create a new file at `path`, failing if any entry already exists there
 /// (of any type -- regular file, directory, symlink, or other node), and
 /// never following a symlink planted at that path (including a dangling

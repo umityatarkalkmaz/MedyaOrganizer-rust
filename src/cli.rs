@@ -57,14 +57,9 @@ impl From<ModeArg> for Mode {
 /// A fatal error resolving the final set of options: either the
 /// `--output`/`--source` precondition, or a required prompt whose answer
 /// never arrived (stdin hit end-of-file).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
 pub struct ResolveError(pub String);
-
-impl std::fmt::Display for ResolveError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
 
 /// Outcome of resolving CLI args plus any required prompts.
 pub enum Resolved {
@@ -98,7 +93,9 @@ pub fn resolve_options(
     };
     let output = raw.output.unwrap_or_else(|| source.join("OrganizedMedia"));
 
-    if output == source {
+    // A path that cannot be opened is not an error here: the output usually
+    // does not exist yet, and a missing source is reported by the scan.
+    if output == source || crate::fs::is_same_entry(&output, &source).unwrap_or(false) {
         return Err(ResolveError(format!(
             "--output must differ from --source (every file would be treated as existing output). Try --output {}/OrganizedMedia",
             display_path(&source)

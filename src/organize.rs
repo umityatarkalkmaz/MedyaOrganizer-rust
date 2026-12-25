@@ -129,7 +129,7 @@ fn scan_and_process(dir: &Path, ctx: &mut RunContext) {
         if file_type.is_symlink() {
             eprintln!("Skipped symlink (not followed): {}", display_path(&path));
         } else if file_type.is_dir() {
-            if path == ctx.options.output {
+            if is_output_dir(&path, &ctx.options.output) {
                 // Prune the output subtree: never traversed, so a re-run
                 // never re-ingests files it previously wrote there.
                 continue;
@@ -146,6 +146,15 @@ fn scan_and_process(dir: &Path, ctx: &mut RunContext) {
     for sub in dirs {
         scan_and_process(&sub, ctx);
     }
+}
+
+/// Whether the scanned directory `dir` is the output directory.
+///
+/// Asked for every directory rather than resolved once up front, because the
+/// output may not exist yet when the run starts. An error means one of the two
+/// cannot be opened; while the output does not exist, `dir` cannot be it.
+fn is_output_dir(dir: &Path, output: &Path) -> bool {
+    dir == output || safe_fs::is_same_entry(dir, output).unwrap_or(false)
 }
 
 /// Process one directory's own files (already sorted, per docs/SPEC.md's
@@ -234,6 +243,22 @@ fn process_file(
         .find_duplicate_with_candidate_hash(path, size, candidate_hash)
     {
         Ok(Some(original_dest)) => {
+            // Last line of defence before a delete. A file this run has
+            // placed can come up in the scan again when part of the output
+            // lies inside the source in a way pruning cannot see. It matches
+            // itself, and removing that "duplicate" removes the only copy.
+            match safe_fs::is_same_entry(path, &original_dest) {
+                Ok(false) => {}
+                Ok(true) => {
+                    eprintln!("Skipped file already in place: {}", display_path(path));
+                    return;
+                }
+                Err(e) => {
+                    eprintln!("Failed to inspect '{}': {}", display_path(path), e);
+                    ctx.counts.failed += 1;
+                    return;
+                }
+            }
             eprintln!("Duplicate skipped: {}", display_path(path));
             ctx.record_duplicate(path, &original_dest);
             if ctx.options.do_move

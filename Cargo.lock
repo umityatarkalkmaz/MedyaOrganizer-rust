@@ -264,6 +264,7 @@ dependencies = [
  "clap",
  "filetime",
  "libc",
+ "same-file",
  "sha2",
  "tempfile",
  "thiserror",
