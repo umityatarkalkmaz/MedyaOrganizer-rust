@@ -21,7 +21,8 @@ Recursively scan a source directory and copy or move regular files into an outpu
 
 ### Preconditions
 
-- If `--output` equals `--source`, exit with a non-zero status and an error message.
+- If `--output` and `--source` name the same directory, exit with a non-zero status and an error message. The directories are compared, not the text of the paths: another spelling (relative or absolute, `.` or `..` components, a symlink, another letter case on a case-insensitive filesystem) is still the same directory.
+- In `folder` mode, if a category folder in the output directory (for example `photo`) is a link that leads outside the output directory, exit with a non-zero status before anything is copied or moved. The error names the folder and the link's target. A Windows junction counts as a link. A link that cannot be resolved counts as leading outside. A link that stays inside the output directory is allowed. Folders the run cannot write to are not checked: all of them in `flat` mode, and `other` with `--skip-unmatched`.
 - If a prompt is required (`--mode` omitted, or `--move` passed) and stdin reaches end-of-file before an answer is read, exit with a non-zero status and an error message naming which answer was missing.
 
 ## Classification
@@ -76,7 +77,7 @@ there. The port defines it, so the same input tree always produces the same
 output tree on every platform.
 
 ### Output directory exclusion
-During the scan of the source directory, the output directory is not traversed. This allows a re-run with the same output location to skip processing files from the previous run without re-reading or comparing them.
+During the scan of the source directory, the output directory is not traversed, however `--output` spells it and even if it is created during the run. This allows a re-run with the same output location to skip processing files from the previous run without re-reading or comparing them.
 
 ## Duplicate detection
 
@@ -91,6 +92,8 @@ When a new file of a size that is already present (a "size collision") is encoun
 
 ### Under `--move`
 When a duplicate is detected, the source file is deleted (unlike the Python version, which leaves it in place). It is still recorded in the report.
+
+A file is never a duplicate of itself. If the scan meets a file that this run has placed, it is left alone: not deleted, not reported and not counted.
 
 ### Report format
 The duplicates report is a file named `duplicates_report.txt` in the output directory. It is appended to, never overwritten. On the first duplicate of a run, a header line is written:
@@ -111,7 +114,7 @@ The report is written in UTF-8. The two spaces before the opening parenthesis ar
 
 ## Security guarantees
 
-1. **Symlinks are never followed.** When scanning the source directory, symlinks are skipped; their contents are never examined or traversed. When a destination path is to be claimed, if a symlink exists at that path (including a dangling symlink), the operation fails and the write does not follow the symlink. No file or directory is ever created outside the output directory as a result of following a symlink.
+1. **Symlinks are never followed.** When scanning the source directory, symlinks are skipped; their contents are never examined or traversed. When a destination path is to be claimed, if a symlink exists at that path (including a dangling symlink), the operation fails and the write does not follow the symlink. A category folder that is a link leading outside the output directory stops the run before it starts (see Preconditions), so no file or directory is created outside the output directory as a result of following a symlink. This check is made once, at the start; a link put in place of a category folder during the run is not detected.
 
 2. **Destination names are claimed exclusively.** When the tool attempts to place a file at a destination path, the operation fails if any entry (regular file, directory, symlink, or other node) already exists at that location. An entry planted at the destination path after the tool checks but before the tool writes cannot redirect the write outside the output directory; instead, the tool uses a numbered suffix and retries.
 
@@ -128,6 +131,8 @@ The report is written in UTF-8. The two spaces before the opening parenthesis ar
 3. **End-of-file at a prompt.** When a prompt cannot be answered because stdin is exhausted -- `--mode` omitted with stdin closed, or `--move` set with stdin closed -- the Python version raises an uncaught `EOFError` and prints a traceback. The Rust port reports which answer was missing and exits with a non-zero status.
 
    Note what this deliberately does *not* do: it does not reject a piped answer. `echo y | media-organizer --move` and `echo flat | media-organizer` both work, exactly as they do in the Python version. The failure being corrected is an unanswerable prompt, not a non-interactive one.
+
+4. **Linked category folders.** The Rust port refuses to start if a category folder is a link leading outside the output directory. Earlier versions of the port wrote through such a link.
 
 ## Error handling
 
@@ -148,7 +153,8 @@ If an error occurs after the destination file is created (e.g., during content c
 If a directory cannot be opened or scanned (e.g., permission denied), the error is logged and that directory is skipped; the scan continues with other directories.
 
 ### Fatal errors that stop processing
-- `--output` equal to `--source`: exit non-zero.
+- `--output` and `--source` naming the same directory: exit non-zero.
+- A category folder that is a link leading outside the output directory: exit non-zero.
 - A required prompt (`--mode` omitted, or `--move` passed) hits end-of-file before an answer is read: exit non-zero.
 - EOF encountered at an interactive prompt (mode selection or move confirmation): exit non-zero with a clear error.
 
@@ -161,6 +167,7 @@ At the end of the scan, the following are logged:
 
 ### Log messages
 - When a file is skipped as a duplicate: `Duplicate skipped: <path>`
+- When the scan meets a file this run has placed: `Skipped file already in place: <path>`
 - When a file fails during copy or move: `Failed to {copy|move} '<path>': <error>`
 - When a symlink is encountered: `Skipped symlink (not followed): <path>`
 - When a directory scan fails: `Failed to scan '<path>': <error>`

@@ -15,6 +15,7 @@
 
 mod common;
 
+#[cfg(unix)]
 use common::{Workspace, base_cmd, display, lines_of, under, write_file};
 use media_organizer::display::display_path;
 use media_organizer::report::DuplicateReport;

@@ -19,6 +19,21 @@ pub enum Category {
 }
 
 impl Category {
+    /// Every category, so a caller can go through all category folders.
+    pub const ALL: [Category; 11] = [
+        Category::Photo,
+        Category::Video,
+        Category::Document,
+        Category::Audio,
+        Category::Archive,
+        Category::Code,
+        Category::Design,
+        Category::Font,
+        Category::Ebook,
+        Category::Installer,
+        Category::Other,
+    ];
+
     /// The directory name used for this category in `--mode folder`.
     #[must_use]
     pub fn dir_name(self) -> &'static str {
